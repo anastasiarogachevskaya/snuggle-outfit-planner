@@ -209,6 +209,55 @@ describe("assistant outfit tool: toddler everyday tops", () => {
   });
 });
 
+describe("assistant outfit tool: indoor toddler nappy use", () => {
+  const monthsAgo = (n: number) => {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() - n);
+    return d.toISOString().slice(0, 10);
+  };
+  const toddler = { ...baby, dob: monthsAgo(20) };
+  const t21it = toddlerSupportEnabled() ? it : it.skip;
+
+  t21it("uses the saved nappy answer and clothing style exactly as Today does", async () => {
+    for (const nappy_use of ["yes", "no", "unknown"] as const)
+      for (const clothing_style of ["tops", "bodysuits", "both"] as const) {
+        const savedBaby = { ...toddler, clothing_style, nappy_use, easy_toilet_access: false };
+        tables = {
+          babies: [savedBaby],
+          wardrobe_items: ["short_sleeve_bodysuit", "short_sleeve_top", "shorts"].map((s) =>
+            item(s),
+          ),
+        };
+        const out = (await run({
+          situation: "home",
+          home_activity: "playing",
+          room_temp_c: 28,
+        })) as unknown as { recommendation: ReturnType<typeof recommend> };
+        const eligible = resolveEligibleWardrobe(tables.wardrobe_items as never);
+        const today = recommend({
+          feelsLikeC: -5,
+          tempPref: 3,
+          situation: "home",
+          homeActivity: "playing",
+          roomTempC: 28,
+          owned: eligible.eligible,
+          setAside: eligible.setAside,
+          ageMonths: ageInMonths(toddler.dob),
+          childPreferences: normalizeChildPreferences(savedBaby),
+        });
+        expect(out.recommendation).toEqual(today);
+        const clothing = out.recommendation.babyClothing.map((layer) => layer.slug);
+        if (nappy_use === "yes") {
+          expect(clothing).toEqual(["diaper_only"]);
+        } else {
+          expect(clothing).not.toContain("diaper_only");
+          expect(clothing).toContain("shorts");
+        }
+      }
+  });
+});
+
 describe("assistant outfit tool: wool-leggings answer", () => {
   const monthsAgo = (n: number) => {
     const d = new Date();

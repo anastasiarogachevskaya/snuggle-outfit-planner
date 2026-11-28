@@ -38,6 +38,7 @@
 - [x] T18 Duration presets and custom whole minutes, session retention, copy correction, tests and phone/desktop verification
 - [x] T19 Exact full-outing forecast intervals, explicit coverage/gaps, Today + assistant integration; deterministic phone/desktop checks and full suites pass
 - [x] T20 Departure outfit, later weather changes and take-along packing on the gated toddler outdoor path; shared Today/assistant results; 646 enabled tests pass, off/preview legacy suites pass, and deterministic phone/desktop checks pass
+- [x] T21 Indoor toddler outfits respect clothing style, toilet access and explicit nappy use; complete owned outfits, availability, one-pieces and phone/desktop preference flows verified
 - [ ] Verification remainder: standalone explicit production build (manual builds unavailable in this managed environment; standalone typecheck and automatic preview builds pass)
 - [ ] Walking/riding policy (not scheduled): whether a mixed outing's walking outfit is warm enough for sitting in an exposed stroller, or too warm when carried
 - [ ] Before public toddler release: rain shells in the outfit check and Layer up, a policy for shell warmth and for layering a shell over warm outerwear, and a browser check once movement can be chosen on Today (T17)

@@ -62,7 +62,7 @@ export default defineTool({
     const { data: baby, error } = await supabase
       .from("babies")
       .select(
-        "id, name, dob, temperature_pref, latitude, longitude, location_label, clothing_style, easy_toilet_access",
+        "id, name, dob, temperature_pref, latitude, longitude, location_label, clothing_style, nappy_use, easy_toilet_access",
       )
       .eq("id", input.baby_id)
       .maybeSingle();

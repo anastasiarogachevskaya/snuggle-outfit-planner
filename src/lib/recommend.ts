@@ -58,11 +58,11 @@ export type RecommendInput = {
    */
   outing?: OutingContext;
   /**
-   * The parent's saved clothing style and easy-toilet-access choice. Read
-   * only by the gated toddler everyday-tops rule (recommend/everyday-tops.ts);
-   * nappy use is never read here.
+   * The parent's saved clothing and toileting choices. The gated toddler
+   * everyday-tops rule reads style and toilet access; the gated awake indoor
+   * rule reads nappy use. None of these rules writes a preference.
    */
-  childPreferences?: Partial<Pick<ChildPreferences, "clothing_style" | "easy_toilet_access">>;
+  childPreferences?: Partial<ChildPreferences>;
   /**
    * Saved garment details (`details` from resolveEligibleWardrobe). Read only
    * on the gated toddler path: the wool-leggings answer and the stated
@@ -203,6 +203,9 @@ function recommendAtInstant(input: RecommendInput): Recommendation {
       homeActivity: input.homeActivity ?? "playing",
       ageMonths: input.ageMonths ?? null,
       owned: input.owned,
+      // Only the gated awake toddler path reads nappy use. Undefined keeps
+      // infant, unknown-age, switch-off and sleep outputs byte-for-byte legacy.
+      nappyUse: tops ? (input.childPreferences?.nappy_use ?? "unknown") : undefined,
     });
     const mapped = mapWardrobe(
       home.layers,

@@ -88,7 +88,7 @@ export function TodayScreen({
   setAside?: ReadonlyMap<WardrobeSlug, SetAsideReason>;
   /** Saved garment details (eligible wardrobe); read only by toddler rules. */
   details?: ReadonlyMap<WardrobeSlug, Partial<GarmentDetails>>;
-  /** Saved child preferences; only the gated toddler tops rule reads them. */
+  /** Saved child preferences; read only by the gated toddler outfit rules. */
   preferences?: ChildPreferences;
   guest?: boolean;
   /** The outfit uses Layerly's sample wardrobe, not the parent's clothes. */
@@ -216,10 +216,15 @@ export function TodayScreen({
 
   // Primitive deps: callers rebuild the preferences object on every render.
   const clothingStyle = preferences?.clothing_style ?? "both";
+  const nappyUse = preferences?.nappy_use ?? "unknown";
   const easyToiletAccess = preferences?.easy_toilet_access ?? false;
   const stylePrefs = useMemo(
-    () => ({ clothing_style: clothingStyle, easy_toilet_access: easyToiletAccess }),
-    [clothingStyle, easyToiletAccess],
+    () => ({
+      clothing_style: clothingStyle,
+      nappy_use: nappyUse,
+      easy_toilet_access: easyToiletAccess,
+    }),
+    [clothingStyle, nappyUse, easyToiletAccess],
   );
 
   const rec = useMemo(() => {

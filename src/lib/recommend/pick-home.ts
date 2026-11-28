@@ -2,6 +2,7 @@ import { TEMP, ageUnder } from "./temperature";
 import type { LayerNeed, AccessoryNeed } from "./layers";
 import type { HomeActivity } from "../recommend";
 import type { WardrobeSlug } from "../wardrobe-catalog";
+import type { ChildPreferences } from "../child-preferences";
 import { pickSleep, stepBaseDown, SLEEP_ROOM_TEMP } from "./pick-sleep";
 
 export type HomeContext = {
@@ -9,6 +10,8 @@ export type HomeContext = {
   homeActivity: HomeActivity;
   ageMonths: number | null;
   owned: Set<WardrobeSlug>;
+  /** Supplied only on the gated awake toddler path; undefined keeps legacy behavior. */
+  nappyUse?: ChildPreferences["nappy_use"];
 };
 
 export type HomePick = {
@@ -112,10 +115,15 @@ export function pickHome(ctx: HomeContext): HomePick {
 
   // Playing / awake
   if (roomTempC >= TEMP.VERY_HOT + 2) {
-    // 28+
-    out.layers.base = "diaper_only";
+    // 28+. Toddler No / Not sure gets light clothing with real bottoms;
+    // a bodysuit alone cannot satisfy this branch's lower-body coverage.
+    const lightweightClothing = ctx.nappyUse === "no" || ctx.nappyUse === "unknown";
+    out.layers.base = lightweightClothing ? "short_sleeve" : "diaper_only";
+    if (lightweightClothing) out.layers.bottom = "shorts";
     out.safetyAdvice.push(
-      "🌡️ The room is very warm. Keeping baby in only a diaper helps reduce overheating.",
+      lightweightClothing
+        ? "🌡️ The room is very warm. Keeping clothing light helps reduce overheating."
+        : "🌡️ The room is very warm. Keeping baby in only a diaper helps reduce overheating.",
     );
     out.safetyAdvice.push(
       "🌡️ Avoid extra blankets. Check baby's neck/chest for signs of overheating.",
