@@ -40,6 +40,7 @@
 - [x] T20 Departure outfit, later weather changes and take-along packing on the gated toddler outdoor path; shared Today/assistant results; 646 enabled tests pass, off/preview legacy suites pass, and deterministic phone/desktop checks pass
 - [x] T21 Indoor toddler outfits respect clothing style, toilet access and explicit nappy use; complete owned outfits, availability, one-pieces and phone/desktop preference flows verified
 - [x] T22 Toddler sleep outfits respect saved pajama shape and confirmed foot coverage; existing TOG rules, sleep sacks, eligibility and untick/re-add preservation verified on phone/desktop
+- [x] T23 Toddler outfit results separate Wear now, available Take along items, Later change instructions and Still open limitations; 677 enabled tests, legacy suites and 22 phone/desktop browser scenarios pass
 - [ ] Verification remainder: standalone explicit production build (manual builds unavailable in this managed environment; standalone typecheck and automatic preview builds pass)
 - [ ] Walking/riding policy (not scheduled): whether a mixed outing's walking outfit is warm enough for sitting in an exposed stroller, or too warm when carried
 - [ ] Before public toddler release: rain shells in the outfit check and Layer up, a policy for shell warmth and for layering a shell over warm outerwear, and a browser check once movement can be chosen on Today (T17)

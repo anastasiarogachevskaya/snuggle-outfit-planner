@@ -46,6 +46,8 @@ export type ChangeGarment = {
   label: string;
   usingLabel?: string;
   category: PackingCategory;
+  /** Added rain shells have no validated thermal effect; never treat it as zero. */
+  warmth?: "unknown";
 };
 
 export type LaterChangeReason = "colder" | "warmer" | "rain" | "weather_change";
@@ -128,6 +130,11 @@ function transportRole(slug: WardrobeSlug): string {
 
 function outfitRoles(rec: Recommendation): Map<string, ChangeGarment[]> {
   const roles = new Map<string, ChangeGarment[]>();
+  const unknownWarmth = new Set(
+    (rec.rainProtection?.garments ?? [])
+      .filter((garment) => garment.warmth === "unknown")
+      .map((garment) => garment.slug),
+  );
   const add = (role: string, item: ChangeGarment) => {
     const list = roles.get(role) ?? [];
     if (!list.some((i) => i.slug === item.slug)) list.push(item);
@@ -140,6 +147,7 @@ function outfitRoles(rec: Recommendation): Map<string, ChangeGarment[]> {
       label: l.label,
       ...(l.usingLabel ? { usingLabel: l.usingLabel } : {}),
       category: "clothing",
+      ...(unknownWarmth.has(l.slug) ? { warmth: "unknown" as const } : {}),
     });
   }
   const footwearSlug = rec.footwear ? (rec.footwear.selected ?? rec.footwear.missingSlug) : null;

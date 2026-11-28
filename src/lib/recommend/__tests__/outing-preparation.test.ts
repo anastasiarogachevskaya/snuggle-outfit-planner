@@ -9,6 +9,7 @@ import { toddlerRulesApply } from "../../feature-flags";
 import type { WardrobeSlug } from "../../wardrobe-catalog";
 import type { GarmentDetails } from "../../garment-details";
 import { idealOutfitFrom } from "../warmth";
+import { laterChangeText, preparedOutfitView } from "../outfit-result-view";
 
 const START = "2026-11-26T10:00:00Z";
 const owned = () =>
@@ -330,6 +331,99 @@ describe("T20 outing weather preparation", () => {
     expect(footmuff).toMatchObject({ category: "transport", availability: "available" });
     expect(rec.babyClothing.some((l) => l.slug === "footmuff")).toBe(false);
     expect(rec.transportExtras.some((l) => l.slug === "footmuff")).toBe(false);
+  });
+
+  gatedIt("T23 keeps stable weather free of empty packing and change sections", () => {
+    const view = preparedOutfitView(prepare([18, 18, 18]), "F")!;
+    expect(view.availablePacking).toEqual([]);
+    expect(view.unresolvedPacking).toEqual([]);
+    expect(view.openNeeds).toEqual([]);
+  });
+
+  gatedIt("T23 separates an outgrown later need from available packing", () => {
+    const wardrobe = owned();
+    wardrobe.delete("winter_overall");
+    const rec = prepare([18, 2, 18], {
+      input: { owned: wardrobe, setAside: new Map([["winter_overall", "outgrown"]]) },
+    });
+    const view = preparedOutfitView(rec, "F")!;
+    expect(view.availablePacking.some((item) => item.slug === "winter_overall")).toBe(false);
+    expect(view.unresolvedPacking.find((item) => item.slug === "winter_overall")).toMatchObject({
+      availability: "outgrown",
+    });
+    expect(view.openNeeds.some((text) => text.includes("marked outgrown"))).toBe(true);
+  });
+
+  gatedIt("T23 never presents an unowned later need as available packing", () => {
+    const wardrobe = owned();
+    wardrobe.delete("winter_overall");
+    const view = preparedOutfitView(prepare([18, 2, 18], { input: { owned: wardrobe } }), "F")!;
+    expect(view.availablePacking.some((item) => item.slug === "winter_overall")).toBe(false);
+    expect(view.unresolvedPacking.find((item) => item.slug === "winter_overall")).toMatchObject({
+      availability: "not_owned",
+    });
+    expect(view.openNeeds.some((text) => text.includes("not in your wardrobe"))).toBe(true);
+  });
+
+  gatedIt("T23 keeps removals out of packing and lists a swap replacement once", () => {
+    const rec = prepare([2, 18, 18]);
+    const view = preparedOutfitView(rec, "F")!;
+    expect(view.availablePacking.some((item) => item.slug === "winter_overall")).toBe(false);
+    expect(view.availablePacking.filter((item) => item.slug === "thin_hat")).toHaveLength(1);
+    const removal = rec.outingPreparation!.changes.find(
+      (change) => change.kind === "remove" && change.from?.slug === "winter_overall",
+    )!;
+    expect(laterChangeText(removal, "F")).toBe("Later: remove snowsuit.");
+    const swap = rec.outingPreparation!.changes.find(
+      (change) => change.kind === "replace" && change.to?.slug === "thin_hat",
+    )!;
+    expect(laterChangeText(swap, "F")).toContain("replace warm hat with thin cotton hat");
+  });
+
+  gatedIt("T23 keeps later rain protection and unknown warmth in Still open", () => {
+    const rec = prepare([12, 12, 12], { codes: [0, 61, 0], rain: [0, 1, 0] });
+    const view = preparedOutfitView(rec, "F")!;
+    expect(view.availablePacking.filter((item) => item.slug === "rain_overall")).toHaveLength(1);
+    expect(view.openNeeds.some((text) => text.includes("Later rain protection"))).toBe(true);
+    expect(view.openNeeds.some((text) => text.includes("isn't confirmed waterproof"))).toBe(true);
+    expect(view.openNeeds.some((text) => text.includes("Unassessed warmth"))).toBe(true);
+    expect(
+      laterChangeText(
+        rec.outingPreparation!.changes.find((c) => c.to?.slug === "rain_overall")!,
+        "F",
+      ),
+    ).toBe("Possible rain period: add rain suit.");
+  });
+
+  gatedIt("T23 surfaces partial coverage and unassessed mixed riding warmth", () => {
+    const rec = prepare([18, 2, 18], {
+      input: {
+        outing: normalizeOutingContext({
+          situation: "walk",
+          transportMode: "sitting-stroller",
+          movement: "mixed",
+          ground: "dry",
+        }),
+        transportMode: "sitting-stroller",
+      },
+      weather: (weather) => {
+        weather.hourlyTimeIso.splice(2, 1);
+        weather.hourlyFeelsLikeC.splice(2, 1);
+        weather.hourlyTempC?.splice(2, 1);
+        weather.hourlyCode?.splice(2, 1);
+        weather.hourlyWindKph?.splice(2, 1);
+        weather.hourlyRainMm?.splice(2, 1);
+        weather.hourlyShowersMm?.splice(2, 1);
+        weather.hourlyUv?.splice(2, 1);
+        weather.hourlyCloudPct?.splice(2, 1);
+      },
+    });
+    const view = preparedOutfitView(rec, "F")!;
+    expect(view.availablePacking.find((item) => item.slug === "footmuff")).toMatchObject({
+      category: "transport",
+    });
+    expect(view.openNeeds.some((text) => text.startsWith("Forecast:"))).toBe(true);
+    expect(view.openNeeds.some((text) => text.startsWith("Riding warmth:"))).toBe(true);
   });
 
   it("preserves infant, switch-off, home and car outputs exactly", () => {
