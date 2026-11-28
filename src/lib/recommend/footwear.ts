@@ -127,6 +127,23 @@ export function walkingFootwearApplies(
 const name = (slug: WardrobeSlug) => LABEL_BY_SLUG[slug].toLowerCase();
 const WATERPROOF_TIER: Record<GarmentDetails["waterproof"], number> = { yes: 0, unknown: 1, no: 2 };
 
+/** Assess a particular pair using the same stated-protection rule as selection. */
+export function assessFootwearWaterproofing(input: {
+  slug: WalkingFootwearSlug;
+  ground: FootwearGround;
+  details?: ReadonlyMap<WardrobeSlug, Partial<GarmentDetails>> | null;
+}): { waterproof: WaterproofStatus; gap: FootwearGap | null } {
+  if (input.ground !== "wet" && input.ground !== "snow")
+    return { waterproof: "not_assessed", gap: null };
+  const waterproof = input.details?.get(input.slug)?.waterproof ?? "unknown";
+  if (waterproof === "yes") return { waterproof: "confirmed", gap: null };
+  const status = waterproof === "no" ? "unmet" : "unconfirmed";
+  return {
+    waterproof: status,
+    gap: { kind: "waterproofing", status, slug: input.slug },
+  };
+}
+
 export function selectWalkingFootwear(input: {
   movement: WalkingMovement;
   ground?: GroundCondition;
@@ -191,19 +208,19 @@ export function selectWalkingFootwear(input: {
   }
 
   const protection = stated(selected);
-  let waterproof: WaterproofStatus = "not_assessed";
-  const gaps: FootwearGap[] = [];
+  const assessment = assessFootwearWaterproofing({
+    slug: selected,
+    ground,
+    details: input.details,
+  });
+  const waterproof = assessment.waterproof;
+  const gaps: FootwearGap[] = assessment.gap ? [assessment.gap] : [];
   if (waterproofRequired) {
-    if (protection.waterproof === "yes") waterproof = "confirmed";
-    else if (protection.waterproof === "no") {
-      waterproof = "unmet";
-      gaps.push({ kind: "waterproofing", status: "unmet", slug: selected });
+    if (waterproof === "unmet") {
       notes.push(
         `Your ${name(selected)} are marked not waterproof, so ${groundWord} ground still needs waterproof footwear — feet may get wet.`,
       );
-    } else {
-      waterproof = "unconfirmed";
-      gaps.push({ kind: "waterproofing", status: "unconfirmed", slug: selected });
+    } else if (waterproof === "unconfirmed") {
       notes.push(
         `Your ${name(selected)} aren't confirmed as waterproof — check them before ${groundWord} ground, or add it in Wardrobe details.`,
       );

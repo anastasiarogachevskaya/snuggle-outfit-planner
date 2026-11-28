@@ -175,6 +175,102 @@ const rainCoverage = (slug: WardrobeSlug): RainArea[] => {
 const statusOf = (w: GarmentDetails["waterproof"] | undefined): RainAreaStatus =>
   w === "yes" ? "confirmed" : w === "no" ? "unmet" : "unconfirmed";
 
+type Details = ReadonlyMap<WardrobeSlug, Partial<GarmentDetails>> | null | undefined;
+
+const isWarmthOuter = (slug: WardrobeSlug, details: Details) =>
+  WARMTH_OUTERWEAR.includes(slug) ||
+  (["light", "insulated"] as string[]).includes(details?.get(slug)?.insulation ?? "unknown");
+
+export type UnsupportedRainStack = {
+  shell: WardrobeSlug;
+  warmLayer: WardrobeSlug;
+  areas: RainArea[];
+};
+
+export type SelectedRainAssessment = {
+  required: RainArea[];
+  areas: RainProtectionNeed["areas"];
+  gaps: RainGap[];
+  unsupported: UnsupportedRainStack[];
+  /** Selected shells whose thermal effect is not a confirmed zero. */
+  unassessedWarmth: WardrobeSlug[];
+};
+
+/** Assess only the outer garments the parent says are actually worn. */
+export function assessSelectedRainProtection(input: {
+  /** Existing recommendation requirement; no new rain/ground policy is made here. */
+  required: readonly RainArea[];
+  selected: readonly WardrobeSlug[];
+  details?: Details;
+}): SelectedRainAssessment {
+  const required = [...input.required];
+  const selected = [...new Set(input.selected)].filter((slug) => rainCoverage(slug).length > 0);
+  if (!required.length)
+    return { required, areas: [], gaps: [], unsupported: [], unassessedWarmth: [] };
+
+  const warmLayers = selected.filter((slug) => isWarmthOuter(slug, input.details));
+  const unsupported: UnsupportedRainStack[] = [];
+  for (const shell of selected) {
+    if (warmLayers.includes(shell)) continue;
+    for (const warmLayer of warmLayers) {
+      const areas = rainCoverage(shell).filter((area) => rainCoverage(warmLayer).includes(area));
+      if (areas.length) unsupported.push({ shell, warmLayer, areas });
+    }
+  }
+
+  const missingAreas: RainArea[] = [];
+  const areas = required.map((area) => {
+    const candidates = selected
+      .filter((slug) => rainCoverage(slug).includes(area))
+      .map((slug) => ({
+        slug,
+        status: statusOf(input.details?.get(slug)?.waterproof),
+        order: RAIN_SHELL_ORDER.includes(slug) ? RAIN_SHELL_ORDER.indexOf(slug) : -1,
+      }))
+      .sort((a, b) => SCORE[a.status] - SCORE[b.status] || a.order - b.order);
+    const best = candidates[0];
+    if (!best) {
+      missingAreas.push(area);
+      return { area, status: "missing" as const, slug: null };
+    }
+    return { area, status: best.status, slug: best.slug };
+  });
+
+  const gaps: RainGap[] = [];
+  if (missingAreas.length)
+    gaps.push({
+      kind: "missing_garment",
+      slug: missingAreas.length === 2 ? MISSING_FOR.both : MISSING_FOR[missingAreas[0]!],
+      areas: missingAreas,
+    });
+  for (const area of areas) {
+    if (!area.slug || area.status === "confirmed" || area.status === "missing") continue;
+    const existing = gaps.find(
+      (gap) => gap.kind === "waterproofing" && gap.slug === area.slug && gap.status === area.status,
+    );
+    if (existing?.kind === "waterproofing") {
+      existing.areas = [...new Set([...existing.areas, area.area])];
+    } else {
+      gaps.push({
+        kind: "waterproofing",
+        status: area.status,
+        slug: area.slug,
+        areas: [area.area],
+      });
+    }
+  }
+
+  return {
+    required,
+    areas,
+    gaps,
+    unsupported,
+    unassessedWarmth: selected.filter(
+      (slug) => RAIN_SHELL_ORDER.includes(slug) && !warmLayers.includes(slug),
+    ),
+  };
+}
+
 const plural = (slug: WardrobeSlug) => slug.endsWith("pants");
 const name = (slug: WardrobeSlug) => LABEL_BY_SLUG[slug].toLowerCase();
 const areaText = (areas: readonly RainArea[]) =>
@@ -242,16 +338,13 @@ export function selectRainProtection(input: {
 
   // Candidates: outerwear already worn, owned shells to add, and a missing
   // placeholder per coverage shape.
-  const isWarmthOuter = (slug: WardrobeSlug) =>
-    WARMTH_OUTERWEAR.includes(slug) ||
-    (["light", "insulated"] as string[]).includes(stated(slug).insulation);
   const pieces: Piece[] = [];
   const warmthOuter: { slug: WardrobeSlug; coverage: RainArea[]; owned: boolean }[] = [];
   for (const l of input.outfit) {
     if (l.slot !== "outer" || l.slug === "diaper_only") continue;
     const coverage = rainCoverage(l.slug);
     const owned = !missingInOutfit.has(l.slug) && input.owned.has(l.slug);
-    const warm = isWarmthOuter(l.slug);
+    const warm = isWarmthOuter(l.slug, input.details);
     // Warmth outerwear holds every area it covers, even ones this outing
     // doesn't need covered: a rain overall over a jacket still stacks.
     if (warm && coverage.length) warmthOuter.push({ slug: l.slug, coverage, owned });

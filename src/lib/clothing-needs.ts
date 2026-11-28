@@ -23,10 +23,7 @@
  * exactly the same Recommendation.
  */
 import type { Accessory, Layer, OptionalAccessory, Recommendation } from "./recommend";
-import {
-  DEFAULT_GARMENT_DETAILS,
-  type GarmentDetails,
-} from "./garment-details";
+import { DEFAULT_GARMENT_DETAILS, type GarmentDetails } from "./garment-details";
 import type { WardrobeSlug } from "./wardrobe-catalog";
 import type { EligibleWardrobe, SetAsideReason } from "./wardrobe-eligibility";
 
@@ -209,7 +206,10 @@ export type ClothingNeeds = {
   transport: TransportItem[];
 };
 
-type WardrobeFacts = Partial<Pick<EligibleWardrobe, "details" | "setAside">>;
+type WardrobeFacts = {
+  details?: ReadonlyMap<WardrobeSlug, Partial<GarmentDetails>> | null;
+  setAside?: EligibleWardrobe["setAside"];
+};
 
 /** Every worn garment touching `area`, inside to outside. */
 export function layersOn(needs: Pick<ClothingNeeds, "worn">, area: BodyArea): WornGarment[] {
@@ -252,7 +252,10 @@ export function describeWorn(
     role: profile.role,
     coverage: profile.coverage,
     protection: saved
-      ? { insulation: saved.insulation, waterproof: saved.waterproof }
+      ? {
+          insulation: saved.insulation ?? DEFAULT_GARMENT_DETAILS.insulation,
+          waterproof: saved.waterproof ?? DEFAULT_GARMENT_DETAILS.waterproof,
+        }
       : UNKNOWN_PROTECTION,
     status,
     ...(setAside ? { setAside } : {}),

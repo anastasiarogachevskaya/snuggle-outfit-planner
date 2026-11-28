@@ -41,11 +41,12 @@
 - [x] T21 Indoor toddler outfits respect clothing style, toilet access and explicit nappy use; complete owned outfits, availability, one-pieces and phone/desktop preference flows verified
 - [x] T22 Toddler sleep outfits respect saved pajama shape and confirmed foot coverage; existing TOG rules, sleep sacks, eligibility and untick/re-add preservation verified on phone/desktop
 - [x] T23 Toddler outfit results separate Wear now, available Take along items, Later change instructions and Still open limitations; 677 enabled tests, legacy suites and 22 phone/desktop browser scenarios pass
+- [x] T24 Toddler Check my outfit and Layer up preserve clothing roles, one-piece coverage, footwear, rain protection and uncertainty; 687 enabled tests and 10 phone/desktop browser checks pass
 - [ ] Verification remainder: standalone explicit production build (manual builds unavailable in this managed environment; standalone typecheck and automatic preview builds pass)
 - [ ] Walking/riding policy (not scheduled): whether a mixed outing's walking outfit is warm enough for sitting in an exposed stroller, or too warm when carried
-- [ ] Before public toddler release: rain shells in the outfit check and Layer up, a policy for shell warmth and for layering a shell over warm outerwear, and a browser check once movement can be chosen on Today (T17)
+- [ ] Rain policy (not scheduled): validated shell-warmth handling and whether any shell may safely layer over warm outerwear; checker and Layer up controls are now covered
 - [ ] Rain policy (not scheduled): whether snowy ground needs waterproof legs, and whether a warm jacket or winter overall may be added just for rain
-- [ ] Before public toddler release: footwear warmth rules, footwear in the outfit check, and footwear in Layer up (plus a browser check once movement can be chosen on Today)
+- [ ] Footwear policy (not scheduled): when footwear must be insulated; checker and Layer up footwear selection are now covered
 - [ ] Footwear policy (not scheduled): when footwear must be insulated, and whether stated-waterproof shoes should beat unconfirmed rain boots
 - [ ] Thermal activation (not scheduled): needs explicit "thermals needed" rules, validated thermal warmth values (current 0 is a placeholder), and Layer up thermal controls with end-to-end checks
 - [ ] Sleep policy (not scheduled): whether footless or unknown-coverage pajamas need socks beyond the existing cold-room-without-a-suitable-sack rule; no new threshold added

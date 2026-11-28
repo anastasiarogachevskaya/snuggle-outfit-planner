@@ -16,6 +16,7 @@ import { ActivityPicker } from "./activity-picker";
 import { OutfitResult } from "./outfit-result";
 import { FeedbackPanel } from "./feedback-panel";
 import { CheckOutfitPanel } from "./check-outfit-panel";
+import { ToddlerOutfitPanel } from "./toddler-outfit-panel";
 import { applyBottomChoice } from "@/lib/recommend/compare-bottoms";
 import {
   outingEngineFields,
@@ -401,14 +402,26 @@ export function TodayScreen({
             TOG-rated sleep sacks, so this replaces the recommendation card
             only while awake — during sleep there's nothing to check. */}
         {rec && checkingOutfit ? (
-          <CheckOutfitPanel
-            rec={rec}
-            owned={owned}
-            setAside={setAside}
-            weather={weather ?? undefined}
-            onBack={() => setCheckingOutfit(false)}
-            everydayTops={everydayTopRules({ ageMonths }) !== null}
-          />
+          bottomRules && displayedRec ? (
+            <ToddlerOutfitPanel
+              rec={displayedRec}
+              owned={owned}
+              setAside={setAside}
+              details={details}
+              ageMonths={ageMonths}
+              weather={weather ?? undefined}
+              onBack={() => setCheckingOutfit(false)}
+            />
+          ) : (
+            <CheckOutfitPanel
+              rec={rec}
+              owned={owned}
+              setAside={setAside}
+              weather={weather ?? undefined}
+              onBack={() => setCheckingOutfit(false)}
+              everydayTops={everydayTopRules({ ageMonths }) !== null}
+            />
+          )
         ) : (
           rec &&
           displayedRec && (
