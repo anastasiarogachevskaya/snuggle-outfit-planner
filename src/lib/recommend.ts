@@ -65,8 +65,8 @@ export type RecommendInput = {
   childPreferences?: Partial<ChildPreferences>;
   /**
    * Saved garment details (`details` from resolveEligibleWardrobe). Read only
-   * on the gated toddler path: the wool-leggings answer and the stated
-   * waterproofing of footwear and rain shells.
+   * on the gated toddler path: the wool-leggings answer, pajama foot coverage,
+   * and stated waterproofing of footwear and rain shells.
    */
   garmentDetails?: ReadonlyMap<WardrobeSlug, Partial<GarmentDetails>>;
   /**
@@ -191,11 +191,13 @@ export function recommend(input: RecommendInput): Recommendation {
 }
 
 function recommendAtInstant(input: RecommendInput): Recommendation {
+  const sleeping =
+    input.situation === "home" && (input.homeActivity ?? "playing") === "sleeping";
   const tops = everydayTopRules({
     ageMonths: input.ageMonths,
     preferences: input.childPreferences,
-    // Sleepwear has its own later ticket.
-    sleeping: input.situation === "home" && (input.homeActivity ?? "playing") === "sleeping",
+    // Sleepwear has its own rules and never uses daytime-top preferences.
+    sleeping,
   });
   if (input.situation === "home") {
     const home = pickHome({
@@ -206,6 +208,10 @@ function recommendAtInstant(input: RecommendInput): Recommendation {
       // Only the gated awake toddler path reads nappy use. Undefined keeps
       // infant, unknown-age, switch-off and sleep outputs byte-for-byte legacy.
       nappyUse: tops ? (input.childPreferences?.nappy_use ?? "unknown") : undefined,
+      sleepFootCoverage:
+        sleeping && toddlerRulesApply(input.ageMonths)
+          ? input.garmentDetails?.get("pajamas")?.foot_coverage
+          : undefined,
     });
     const mapped = mapWardrobe(
       home.layers,

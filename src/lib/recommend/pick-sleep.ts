@@ -3,6 +3,7 @@
 // is adjusted to whichever TOG the parent actually owns, not the other way around.
 
 import type { WardrobeSlug } from "../wardrobe-catalog";
+import type { GarmentDetails } from "../garment-details";
 import type { BaseKind, SockKind } from "./layers";
 import { ageUnder } from "./temperature";
 
@@ -173,6 +174,7 @@ export function pickSleep(
   roomTempC: number,
   owned: Set<WardrobeSlug>,
   ageMonths: number | null = null,
+  footCoverage?: GarmentDetails["foot_coverage"],
 ): SleepPick {
   const { chosen, ideal, suggestion } = chooseSleepSack(roomTempC, owned);
   const { base: rawBase, socks: rawSocks } = sleepwearFor(roomTempC, chosen, ideal);
@@ -183,7 +185,12 @@ export function pickSleep(
   // the sleep sack and the room. Only keep them for a genuinely cold room
   // without a suitable sack.
   const coldRoomWithoutSack = roomTempC < 17 && (!chosen || (ideal !== null && chosen.tog < ideal));
-  const socks: SockKind = coldRoomWithoutSack ? rawSocks : "none";
+  // Only pajamas actually selected and eligible can cover the feet. Unknown
+  // and footless answers preserve the existing sock rule; no new threshold.
+  const wearingPajamas =
+    owned.has("pajamas") && (base === "pajamas" || base === "pajamas_light");
+  const feetAlreadyCovered = wearingPajamas && footCoverage === "footed";
+  const socks: SockKind = coldRoomWithoutSack && !feetAlreadyCovered ? rawSocks : "none";
 
   let explanation: string;
   if (ideal === null) {

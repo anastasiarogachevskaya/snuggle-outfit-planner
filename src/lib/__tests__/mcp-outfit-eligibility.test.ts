@@ -258,6 +258,55 @@ describe("assistant outfit tool: indoor toddler nappy use", () => {
   });
 });
 
+describe("assistant outfit tool: toddler pajama coverage", () => {
+  const monthsAgo = (n: number) => {
+    const d = new Date();
+    d.setDate(1);
+    d.setMonth(d.getMonth() - n);
+    return d.toISOString().slice(0, 10);
+  };
+  const toddler = { ...baby, dob: monthsAgo(20) };
+  const t22it = toddlerSupportEnabled() ? it : it.skip;
+
+  t22it("uses the same stated pajama coverage as Today without changing TOG", async () => {
+    for (const foot_coverage of ["unknown", "footed", "footless"] as const) {
+      tables = {
+        babies: [toddler],
+        wardrobe_items: [
+          item("pajamas", { sleepwear_shape: "two_piece", foot_coverage }),
+          item("cotton_socks"),
+        ],
+      };
+      const out = (await run({
+        situation: "home",
+        home_activity: "sleeping",
+        room_temp_c: 16,
+      })) as unknown as { recommendation: ReturnType<typeof recommend> };
+      const wardrobe = resolveEligibleWardrobe(tables.wardrobe_items as never);
+      const today = recommend({
+        feelsLikeC: -5,
+        tempPref: 3,
+        situation: "home",
+        homeActivity: "sleeping",
+        roomTempC: 16,
+        owned: wardrobe.eligible,
+        setAside: wardrobe.setAside,
+        garmentDetails: wardrobe.details,
+        ageMonths: ageInMonths(toddler.dob),
+        childPreferences: normalizeChildPreferences(toddler),
+      });
+      expect(out.recommendation).toEqual(today);
+      expect(out.recommendation.babyClothing.map((layer) => layer.slug)).toEqual(["pajamas"]);
+      expect(out.recommendation.accessories.map((item) => item.slug)).toEqual(
+        foot_coverage === "footed" ? [] : ["cotton_socks"],
+      );
+      expect(out.recommendation.missingHelpfulItems.map((item) => item.slug)).toEqual([
+        "sleep_sack_25",
+      ]);
+    }
+  });
+});
+
 describe("assistant outfit tool: wool-leggings answer", () => {
   const monthsAgo = (n: number) => {
     const d = new Date();

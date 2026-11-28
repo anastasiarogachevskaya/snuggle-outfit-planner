@@ -3,6 +3,7 @@ import type { LayerNeed, AccessoryNeed } from "./layers";
 import type { HomeActivity } from "../recommend";
 import type { WardrobeSlug } from "../wardrobe-catalog";
 import type { ChildPreferences } from "../child-preferences";
+import type { GarmentDetails } from "../garment-details";
 import { pickSleep, stepBaseDown, SLEEP_ROOM_TEMP } from "./pick-sleep";
 
 export type HomeContext = {
@@ -12,6 +13,8 @@ export type HomeContext = {
   owned: Set<WardrobeSlug>;
   /** Supplied only on the gated awake toddler path; undefined keeps legacy behavior. */
   nappyUse?: ChildPreferences["nappy_use"];
+  /** Stated pajama foot coverage on the gated toddler sleep path only. */
+  sleepFootCoverage?: GarmentDetails["foot_coverage"];
 };
 
 export type HomePick = {
@@ -92,7 +95,7 @@ export function pickHome(ctx: HomeContext): HomePick {
     }
 
     // TOG-driven sleep pick
-    const sleep = pickSleep(roomTempC, owned, ageMonths);
+    const sleep = pickSleep(roomTempC, owned, ageMonths, ctx.sleepFootCoverage);
     out.layers.base = sleep.base;
     out.accessories.socks = sleep.socks;
 
