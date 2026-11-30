@@ -99,7 +99,7 @@
       {
         "name": "get_outfit_recommendation",
         "title": "Get outfit recommendation",
-        "description": "Recommend what a baby should wear right now, based on live weather (or room temperature at home), the baby's profile and the wardrobe the parent owns.",
+        "description": "Recommend what a child should wear, using live weather across the outing (or room temperature at home), the saved profile, preferences and eligible wardrobe. Returns Wear now, Take along, Later changes, transport equipment, missing items and still-open limitations; read-only.",
         "annotations": {
           "readOnlyHint": true,
           "openWorldHint": true
@@ -109,6 +109,7 @@
           "properties": {
             "baby_id": {
               "type": "string",
+              "minLength": 1,
               "description": "Baby profile id from list_babies."
             },
             "situation": {
@@ -118,7 +119,7 @@
                 "walk",
                 "car"
               ],
-              "description": "Where the baby will be."
+              "description": "Where the child will be (legacy field; 'walk' means any outdoor outing)."
             },
             "room_temp_c": {
               "type": "number",
@@ -130,7 +131,7 @@
                 "playing",
                 "sleeping"
               ],
-              "description": "Home activity, for situation=home."
+              "description": "For situation=home."
             },
             "transport_mode": {
               "type": "string",
@@ -140,7 +141,7 @@
                 "carrier",
                 "none"
               ],
-              "description": "Transport for situation=walk, including none for a stated walking outing."
+              "description": "Transport for situation=walk; 'none' for a stated outing without transport."
             },
             "movement": {
               "type": "string",
@@ -150,7 +151,7 @@
                 "active",
                 "mixed"
               ],
-              "description": "Stated movement for situation=walk; never inferred from transport."
+              "description": "Stated movement (toddlers 12–35 months); never inferred from age or transport."
             },
             "activity": {
               "type": "string",
@@ -160,7 +161,7 @@
                 "wet_play",
                 "snow_play"
               ],
-              "description": "Optional outdoor activity; does not imply ground or rain."
+              "description": "Optional outdoor activity (toddlers); unrelated to `situation`, never implies ground or rain."
             },
             "ground": {
               "type": "string",
@@ -169,16 +170,18 @@
                 "wet",
                 "snow"
               ],
-              "description": "Stated ground condition; never inferred from activity or rain."
+              "description": "Stated ground condition (toddlers); never inferred from activity or rain."
             },
             "duration_min": {
-              "type": "number",
-              "description": "Planned time outside in minutes."
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 1440,
+              "description": "Planned time outside in whole minutes, any value such as 105."
             },
             "leave_in_min": {
               "type": "integer",
               "minimum": 0,
-              "description": "Optional departure delay in minutes, using the same hourly forecast as Today."
+              "description": "Departure delay in minutes."
             },
             "feels_like_c": {
               "type": "number",

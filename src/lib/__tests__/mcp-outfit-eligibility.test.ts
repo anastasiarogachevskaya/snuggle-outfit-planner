@@ -520,3 +520,31 @@ describe("assistant outing weather coverage (T19)", () => {
     });
   }
 });
+
+describe("assistant outfit tool: T25 access and writes", () => {
+  it("refuses a child the caller cannot read", async () => {
+    tables = { babies: [], wardrobe_items: [item("pants")] };
+    const res = (await tool.handler({ baby_id: "other", situation: "home" } as never, ctx)) as {
+      isError?: boolean;
+    };
+    expect(res.isError).toBe(true);
+  });
+  it("refuses unauthenticated callers", async () => {
+    const res = (await tool.handler({ baby_id: "a", situation: "home" } as never, {
+      isAuthenticated: () => false,
+    } as never)) as { isError?: boolean };
+    expect(res.isError).toBe(true);
+  });
+  it("returns the shared summary and never writes", async () => {
+    tables = { babies: [baby], wardrobe_items: [item("pants")] };
+    const before = JSON.stringify(tables);
+    const out = (await run({ movement: "walking", ground: "wet" })) as unknown as {
+      summary: { wear_now: unknown[]; still_open: string[] };
+      explanation: string;
+    };
+    expect(Array.isArray(out.summary.wear_now)).toBe(true);
+    expect(typeof out.explanation).toBe("string");
+    // The fixture client exposes no insert/update/upsert/delete: any write would throw.
+    expect(JSON.stringify(tables)).toBe(before);
+  });
+});
