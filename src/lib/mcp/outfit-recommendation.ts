@@ -14,7 +14,7 @@ import {
   weatherCoverageMessage,
   type OutingWeather,
 } from "@/lib/outing-weather";
-import { outingEndOffset } from "@/lib/outing-duration";
+import { durationMinutesSchema, outingEndOffset } from "@/lib/outing-duration";
 import {
   feelsLikeAtMinutesFromNow,
   isRainingCode,
@@ -55,13 +55,9 @@ export const outfitRecommendationInput = {
     .enum(GROUND_CONDITIONS)
     .optional()
     .describe("Stated ground condition (toddlers); never inferred from activity or rain."),
-  duration_min: z
-    .number()
-    .int("duration_min must be a whole number of minutes.")
-    .positive("duration_min must be greater than 0.")
-    .max(24 * 60)
+  duration_min: durationMinutesSchema
     .optional()
-    .describe("Planned time outside in whole minutes, any value such as 105."),
+    .describe("Planned time outside as a positive safe whole number of minutes, without a ceiling."),
   leave_in_min: z.number().int().min(0).optional().describe("Departure delay in minutes."),
   feels_like_c: z
     .number()

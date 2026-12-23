@@ -40,6 +40,7 @@ function forecast(hours = 4, code = 61): Weather {
     hourlyCode: Array.from({ length: hours }, () => code),
     hourlyWindKph: Array.from({ length: hours }, () => 5),
     hourlyRainMm: Array.from({ length: hours }, () => (code === 61 ? 1 : 0)),
+    hourlyShowersMm: Array.from({ length: hours }, () => 0),
   };
 }
 
@@ -144,6 +145,25 @@ describe("T25 assistant matches Today for identical inputs", () => {
         }
       });
 
+  it("keeps 105, 1440, 1441 and longer outings exact with bounded coverage in both paths", () => {
+    if (!toddlerRulesApply(20)) return;
+    for (const duration_min of [105, 1440, 1441, 1_000_000]) {
+      const input: OutfitRecommendationInput = {
+        ...CASES[0]!,
+        duration_min,
+      };
+      const weather = forecast(4);
+      const built = assistant(input, 20, weather)!;
+      expect(built.rec).toEqual(today(input, 20, weather));
+      const resolved = built.outingWeather!;
+      expect(Date.parse(resolved.return!) - Date.parse(resolved.departure!)).toBe(
+        duration_min * 60_000,
+      );
+      expect(resolved.intervals.length).toBeLessThanOrEqual(weather.hourlyTimeIso.length);
+      expect(resolved.coverage).toBe(duration_min <= 180 ? "complete" : "partial");
+    }
+  });
+
   it("does not activate toddler rules for infants, older children or with the switch off", () => {
     for (const age of [8, 11, 36]) {
       const a = assistant(CASES[0]!, age, forecast(4))!;
@@ -192,16 +212,27 @@ describe("T25 structured assistant summary", () => {
 describe("T25 input validation", () => {
   const schema = z.object(outfitRecommendationInput).strict();
   const base = { baby_id: "a", situation: "walk" };
-  it("accepts custom whole minutes and legacy calls", () => {
-    expect(schema.safeParse({ ...base, duration_min: 105 }).success).toBe(true);
+  it("accepts exact positive safe whole minutes without an assistant-only ceiling", () => {
+    for (const duration_min of [105, 1440, 1441, 1_000_000]) {
+      const parsed = schema.safeParse({ ...base, duration_min });
+      expect(parsed.success).toBe(true);
+      if (parsed.success) expect(parsed.data.duration_min).toBe(duration_min);
+    }
     expect(schema.safeParse({ ...base, transport_mode: "pram" }).success).toBe(true);
     expect(schema.safeParse({ baby_id: "a", situation: "home", room_temp_c: 21 }).success).toBe(true);
   });
   it("rejects invalid explicit values", () => {
+    for (const duration_min of [
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      0,
+      -10,
+      12.5,
+      Number.MAX_SAFE_INTEGER + 1,
+    ])
+      expect(schema.safeParse({ ...base, duration_min }).success).toBe(false);
     for (const bad of [
-      { duration_min: 0 },
-      { duration_min: -10 },
-      { duration_min: 12.5 },
       { movement: "running" },
       { transport_mode: "bike" },
       { ground: "mud" },

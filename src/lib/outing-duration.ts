@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { OutingMovement, OutdoorActivity } from "./outing-context";
 import type { Situation } from "./recommend";
 
@@ -19,6 +20,15 @@ export function durationPresets(
 export function isDurationMinutes(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
+
+/** The same uncapped duration rule for Today's controls and external tools. */
+export const durationMinutesSchema = z
+  .number()
+  .int("Duration must be a whole number of minutes.")
+  .positive("Duration must be greater than 0.")
+  .refine(isDurationMinutes, {
+    message: "Duration must be a numerically safe whole number of minutes.",
+  });
 
 export function parseDurationMinutes(raw: string): number | null {
   if (!/^\d+$/.test(raw.trim())) return null;

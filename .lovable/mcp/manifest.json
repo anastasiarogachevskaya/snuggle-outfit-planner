@@ -175,8 +175,7 @@
             "duration_min": {
               "type": "integer",
               "exclusiveMinimum": 0,
-              "maximum": 1440,
-              "description": "Planned time outside in whole minutes, any value such as 105."
+              "description": "Planned time outside as a positive safe whole number of minutes, without a ceiling."
             },
             "leave_in_min": {
               "type": "integer",

@@ -2,6 +2,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   durationPresets,
+  isDurationMinutes,
   parseDurationMinutes,
   outingEndOffset,
   outingEndTime,
@@ -33,15 +34,28 @@ describe("T18 duration policy", () => {
     expect(durationPresets("car")).toEqual([15, 30, 60, 120]);
     expect(durationPresets("home")).toEqual([]);
   });
-  for (const minutes of [30, 60, 90, 105]) {
+  for (const minutes of [30, 60, 90, 105, 1440, 1441, 1_000_000]) {
     it(`preserves ${minutes} through validation and session persistence`, () => {
+      expect(isDurationMinutes(minutes)).toBe(true);
       expect(parseDurationMinutes(String(minutes))).toBe(minutes);
       expect(parseStoredOutingAnswers(JSON.stringify({ duration: minutes })).duration).toBe(
         minutes,
       );
     });
   }
-  for (const raw of ["", " ", "0", "-1", "1.5", "abc", "1e2", "Infinity", "105min"]) {
+  it("rejects nonfinite, fractional, nonpositive and numerically unsafe numbers", () => {
+    for (const minutes of [
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      0,
+      -1,
+      1.5,
+      Number.MAX_SAFE_INTEGER + 1,
+    ])
+      expect(isDurationMinutes(minutes)).toBe(false);
+  });
+  for (const raw of ["", " ", "0", "-1", "1.5", "abc", "1e2", "Infinity", "105min", "9007199254740992"]) {
     it(`rejects ${JSON.stringify(raw)} without a replacement duration`, () => {
       expect(parseDurationMinutes(raw)).toBeNull();
     });
