@@ -14,6 +14,7 @@ import { selectionHaptic, lightHaptic } from "@/lib/haptics";
 import { WeatherSummary } from "./weather-summary";
 import { ActivityPicker } from "./activity-picker";
 import { OutfitResult } from "./outfit-result";
+import type { FeedbackSource } from "@/lib/feedback-context";
 import { FeedbackPanel } from "./feedback-panel";
 import { CheckOutfitPanel } from "./check-outfit-panel";
 import { ToddlerOutfitPanel } from "./toddler-outfit-panel";
@@ -56,16 +57,7 @@ export type TodayBaby = {
   location_label: string | null;
 };
 
-export type FeedbackContext = {
-  situation: Situation;
-  homeActivity: HomeActivity;
-  transportMode: TransportMode;
-  duration: number;
-  roomTemp: number;
-  ageMonths: number | null;
-  weather: Awaited<ReturnType<typeof fetchWeather>>;
-  rec: NonNullable<ReturnType<typeof recommend>>;
-};
+export type FeedbackContext = FeedbackSource;
 
 export function TodayScreen({
   baby,
@@ -307,6 +299,9 @@ export function TodayScreen({
           ageMonths,
           weather: weather,
           rec,
+          outing,
+          outingWeather,
+          adjustedBottom: appliedBottom,
         }
       : null;
 

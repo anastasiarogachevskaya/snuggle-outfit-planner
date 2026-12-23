@@ -3,6 +3,7 @@ import {
   normalizeChildPreferences,
   type ChildPreferences,
 } from "@/lib/child-preferences";
+import type { FeedbackDetails } from "@/lib/feedback-context";
 import { useCallback, useEffect, useState } from "react";
 import type { WardrobeSlug } from "@/lib/wardrobe-catalog";
 import {
@@ -19,28 +20,13 @@ export type LocalOnboardingStep = "baby" | "location" | "wardrobe" | "complete";
 /**
  * A comfort rating tapped before the parent has an account. `details` keeps the
  * weather and recommendation the rating referred to, so the rating can be moved
- * into the saved profile — and keep influencing advice — once they sign up.
+ * into the saved profile once they sign up. Review material only (T26).
  */
 export type GuestFeedbackEntry = {
   rating: "cold" | "comfortable" | "warm";
   createdAt: string;
-  details?: {
-    situation: string;
-    home_activity: string | null;
-    transport_mode: string | null;
-    duration_min: number | null;
-    room_temp_c: number | null;
-    temp_c: number | null;
-    feels_like_c: number | null;
-    weather_condition: string | null;
-    uv_index: number | null;
-    wind_kph: number | null;
-    baby_age_months: number | null;
-    temperature_pref: number | null;
-    recommendation: unknown;
-    recommended_clothing: unknown;
-    recommended_transport_extras: unknown;
-  };
+  /** Missing `feedback_details` (older entries) means unknown, never inferred. */
+  details?: FeedbackDetails;
 };
 
 export type GuestProfile = {

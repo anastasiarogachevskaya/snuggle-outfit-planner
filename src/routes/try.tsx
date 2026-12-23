@@ -21,6 +21,7 @@ import {
 } from "@/lib/guest-profile";
 import { GarmentDetailsButton, GarmentDetailsDialog } from "@/components/garment-details-dialog";
 import { availabilityBadge, type GarmentDetails } from "@/lib/garment-details";
+import { feedbackDetailsFrom } from "@/lib/feedback-context";
 import { WardrobeSetup } from "@/components/wardrobe-setup";
 import {
   availabilityFilteringEnabled,
@@ -338,32 +339,8 @@ function TryPage() {
               rating,
               createdAt: new Date().toISOString(),
               // Keep the conditions the rating referred to, so it survives the
-              // move into a real account and keeps shaping recommendations.
-              ...(ctx
-                ? {
-                    details: {
-                      situation: ctx.situation,
-                      home_activity: ctx.situation === "home" ? ctx.homeActivity : null,
-                      transport_mode: ctx.situation === "walk" ? ctx.transportMode : null,
-                      duration_min: ctx.situation === "home" ? null : ctx.duration,
-                      room_temp_c: ctx.situation === "home" ? ctx.roomTemp : null,
-                      temp_c: ctx.weather.tempC,
-                      feels_like_c: ctx.weather.feelsLikeC,
-                      weather_condition: ctx.weather.condition,
-                      uv_index: ctx.weather.uvIndex ?? null,
-                      wind_kph: ctx.weather.windKph,
-                      baby_age_months: ctx.ageMonths,
-                      temperature_pref: profile.temperaturePref,
-                      recommendation: ctx.rec,
-                      recommended_clothing: [
-                        ...ctx.rec.babyClothing,
-                        ...ctx.rec.accessories,
-                        ...ctx.rec.sleepAccessories,
-                      ],
-                      recommended_transport_extras: ctx.rec.transportExtras,
-                    },
-                  }
-                : {}),
+              // move into a real account (review-only; it never changes advice).
+              ...(ctx ? { details: feedbackDetailsFrom(ctx, profile.temperaturePref) } : {}),
             };
             update({ feedback: [...profile.feedback, entry] });
           } else {

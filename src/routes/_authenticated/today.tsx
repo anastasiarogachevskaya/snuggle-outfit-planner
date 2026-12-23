@@ -4,16 +4,11 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 import { successHaptic, warningHaptic } from "@/lib/haptics";
 import { TodayScreen, type FeedbackContext } from "@/components/today-screen";
-import {
-  clearGuestProfile,
-  readGuestProfile,
-  GUEST_DEFAULT_WARDROBE,
-  type GuestFeedbackEntry,
-} from "@/lib/guest-profile";
+import { clearGuestProfile, readGuestProfile, GUEST_DEFAULT_WARDROBE } from "@/lib/guest-profile";
+import { saveSignedInFeedback, transferGuestFeedback } from "@/lib/feedback-save";
 import { logEvent } from "@/lib/analytics";
 import { fetchWardrobeItems, resolveEligibleWardrobe } from "@/lib/wardrobe-eligibility";
 
@@ -100,30 +95,7 @@ function TodayPage() {
       }
       // Comfort ratings tapped before signing up are part of the profile too —
       // carry the ones that recorded their conditions into the saved history.
-      const localFeedback = (guest.feedback ?? []).filter((f) => f.details);
-      if (localFeedback.length > 0) {
-        const { error: fErr } = await supabase.from("feedback").insert(
-          localFeedback.map((f) => ({
-            baby_id: baby.id,
-            rating: f.rating,
-            created_at: f.createdAt,
-            activity: f.details!.situation,
-            // `details`'s three `unknown` fields (opaque local-storage blobs)
-            // are what the DB actually stores as Json — narrow just those,
-            // not the whole object, so the rest keeps its real keys/types for
-            // Supabase's required-column check below.
-            ...(f.details as unknown as Omit<
-              NonNullable<GuestFeedbackEntry["details"]>,
-              "recommendation" | "recommended_clothing" | "recommended_transport_extras"
-            > & {
-              recommendation: Json;
-              recommended_clothing: Json;
-              recommended_transport_extras: Json;
-            }),
-          })),
-        );
-        if (fErr) throw fErr;
-      }
+      await transferGuestFeedback(supabase, baby.id, guest.feedback ?? []);
       clearGuestProfile();
       return true;
     },
@@ -169,35 +141,7 @@ function TodayPage() {
       // Returning quietly here would still run onSuccess and thank the parent
       // for feedback that was never saved.
       if (!babyQ.data || !ctx) throw new Error("Nothing to rate yet — no recommendation loaded.");
-      const { error } = await supabase.from("feedback").insert({
-        baby_id: babyQ.data.id,
-        situation: ctx.situation,
-        activity: ctx.situation,
-        home_activity: ctx.situation === "home" ? ctx.homeActivity : null,
-        transport_mode: ctx.situation === "walk" ? ctx.transportMode : null,
-        duration_min: ctx.situation === "home" ? null : ctx.duration,
-        room_temp_c: ctx.situation === "home" ? ctx.roomTemp : null,
-        temp_c: ctx.weather.tempC,
-        feels_like_c: ctx.weather.feelsLikeC,
-        weather_condition: ctx.weather.condition,
-        uv_index: ctx.weather.uvIndex ?? null,
-        wind_kph: ctx.weather.windKph,
-        baby_age_months: ctx.ageMonths,
-        temperature_pref: babyQ.data.temperature_pref,
-        // recommend()'s return type is structurally JSON-safe, but as a
-        // specific interface (not an object literal) TS won't assign it to
-        // the Json union directly.
-        recommendation: ctx.rec as unknown as Json,
-        recommended_clothing: [
-          ...ctx.rec.babyClothing,
-          ...ctx.rec.accessories,
-          ...ctx.rec.sleepAccessories,
-        ] as unknown as Json,
-        recommended_transport_extras: ctx.rec.transportExtras as unknown as Json,
-        feedback_details: null,
-        rating,
-      });
-      if (error) throw error;
+      await saveSignedInFeedback(supabase, babyQ.data, rating, ctx);
     },
     onSuccess: (_data, vars) => {
       logEvent("today_feedback_submitted", {
