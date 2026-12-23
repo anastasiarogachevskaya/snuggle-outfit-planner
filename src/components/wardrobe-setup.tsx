@@ -114,7 +114,10 @@ export function WardrobeSetup({
 
   if (mode === "chooser") {
     return (
-      <Shell title="Wardrobe" subtitle="Let's set up your baby's wardrobe in 2 minutes.">
+      <Shell
+        title="Wardrobe"
+        subtitle={`Let's set up your ${toddler ? "child's" : "baby's"} wardrobe in 2 minutes.`}
+      >
         <div className="mt-8 space-y-3">
           <ChoiceCard
             title="Quick setup"

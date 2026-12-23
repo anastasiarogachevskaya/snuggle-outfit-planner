@@ -8,7 +8,15 @@ import {
 } from "@/lib/weather";
 import { recommend, type Situation, type TransportMode, type HomeActivity } from "@/lib/recommend";
 import { type WardrobeSlug } from "@/lib/wardrobe-catalog";
-import { ageInMonths } from "@/lib/baby-age";
+import { ageInMonths, stageFromMonths } from "@/lib/baby-age";
+import { ageSupportNotice } from "@/lib/age-choice";
+import { childNameInSentence, childWording } from "@/lib/child-wording";
+import {
+  readWardrobeReviewDismissed,
+  shouldOfferWardrobeReview,
+  writeWardrobeReviewDismissed,
+} from "@/lib/wardrobe-review-prompt";
+import { WardrobeReviewPrompt } from "./wardrobe-review-prompt";
 import { SiteFooter } from "@/components/site-footer";
 import { selectionHaptic, lightHaptic } from "@/lib/haptics";
 import { WeatherSummary } from "./weather-summary";
@@ -120,6 +128,27 @@ export function TodayScreen({
   }, [babyId, roomTemp, loadedRoomBaby]);
 
   const ageMonths = ageInMonths(baby.dob);
+  const wording = childWording(ageMonths);
+  const nameInSentence = childNameInSentence(baby.name, wording);
+  const ageNotice = ageSupportNotice(stageFromMonths(ageMonths));
+  // Null until the saved dismissal has been read, so the prompt never flashes.
+  const [reviewDismissed, setReviewDismissed] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!babyId) return;
+    setReviewDismissed(readWardrobeReviewDismissed(babyId));
+  }, [babyId]);
+  const offerWardrobeReview =
+    reviewDismissed !== null &&
+    shouldOfferWardrobeReview({
+      ageMonths,
+      canEditWardrobe: !guest,
+      sampleWardrobe,
+      dismissed: reviewDismissed,
+    });
+  const dismissWardrobeReview = () => {
+    writeWardrobeReviewDismissed(babyId);
+    setReviewDismissed(true);
+  };
   const pramAllowed = ageMonths === null || ageMonths <= 6;
 
   const [transportMode, setTransportMode] = useState<TransportMode>("sitting-stroller");
@@ -336,6 +365,24 @@ export function TodayScreen({
             your own clothes{guest ? "" : " — set up your wardrobe to use what you have"}.
           </p>
         )}
+        {ageNotice && (
+          <p
+            role="note"
+            className="mb-6 rounded-2xl border border-black/10 bg-surface px-4 py-3 text-xs text-ink/70"
+          >
+            {ageNotice}
+          </p>
+        )}
+        {offerWardrobeReview && (
+          <WardrobeReviewPrompt
+            childName={nameInSentence}
+            onReview={() => {
+              dismissWardrobeReview();
+              onOpenWardrobe();
+            }}
+            onDismiss={dismissWardrobeReview}
+          />
+        )}
 
         <section className="mb-6">
           <WeatherSummary
@@ -348,6 +395,7 @@ export function TodayScreen({
             hasLocation={baby.latitude != null && baby.longitude != null}
             onRetry={() => weatherQ.refetch()}
             onOpenProfile={onOpenProfile}
+            profileLabel={`${wording.noun} profile`}
             timeSelector={
               situation === "walk" && weatherQ.data
                 ? { value: leaveIn, onChange: setLeaveIn }
@@ -368,6 +416,7 @@ export function TodayScreen({
           onHomeActivityChange={(a) => change(homeActivity, a, setHomeActivity)}
           roomTemp={roomTemp}
           onRoomTempChange={setRoomTemp}
+          childNoun={wording.noun === "child" ? nameInSentence : "baby"}
           toddlerOuting={
             outingControls
               ? {
@@ -426,6 +475,7 @@ export function TodayScreen({
                 owned={owned}
                 setAside={setAside}
                 onOpenWardrobe={onOpenWardrobe}
+                clothingLabel={wording.noun === "child" ? "Clothing" : "Baby clothing"}
               />
               {/* Compare bottoms (BottomsPreview) hidden for now — owner is rethinking it. */}
             </>
@@ -473,7 +523,7 @@ export function TodayScreen({
             parent is busy answering the objective outfit check instead. */}
         {rec && !checkingOutfit && !planningAhead && (
           <FeedbackPanel
-            babyName={baby.name}
+            babyName={nameInSentence}
             feedbackPending={feedbackPending}
             confirmation={confirmation}
             onFeedback={(rating) => onFeedback(rating, feedbackCtx)}
@@ -485,7 +535,7 @@ export function TodayScreen({
             Wardrobe →
           </button>
           <button onClick={onOpenProfile} className="text-center text-ink/60">
-            Baby profile
+            {wording.Noun} profile
           </button>
           <button onClick={secondaryAction.onClick} className="text-right text-ink/40">
             {secondaryAction.label}

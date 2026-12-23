@@ -111,6 +111,7 @@ export function ActivityPicker({
   roomTemp,
   onRoomTempChange,
   toddlerOuting,
+  childNoun = "baby",
 }: {
   situation: Situation;
   onSituationChange: (s: Situation) => void;
@@ -125,6 +126,8 @@ export function ActivityPicker({
   onRoomTempChange: (t: number) => void;
   /** Toddler outdoor controls (T17); omitted for infants and switch-off. */
   toddlerOuting?: ToddlerOutingControls;
+  /** "your child" only for toddlers behind the toddler switch; "baby" otherwise. */
+  childNoun?: string;
 }) {
   const [unit] = useTempUnit();
   const transportOptions: { id: TransportMode; label: string }[] = [
@@ -179,7 +182,7 @@ export function ActivityPicker({
         {situation === "home" && (
           <div className="space-y-4">
             <div>
-              <p className="text-sm text-ink/70 mb-2">What will baby be doing?</p>
+              <p className="text-sm text-ink/70 mb-2">What will {childNoun} be doing?</p>
               <div className="grid grid-cols-2 gap-2">
                 {(["playing", "sleeping"] as HomeActivity[]).map((a) => (
                   <button
@@ -261,7 +264,7 @@ export function ActivityPicker({
               </>
             ) : (
               <div>
-                <p className="text-sm text-ink/70 mb-2">How will baby travel?</p>
+                <p className="text-sm text-ink/70 mb-2">How will {childNoun} travel?</p>
                 <div
                   className={
                     "grid gap-2 " + (transportOptions.length === 3 ? "grid-cols-3" : "grid-cols-2")

@@ -17,11 +17,14 @@ export function OutfitResult({
   owned,
   setAside,
   onOpenWardrobe,
+  clothingLabel = "Baby clothing",
 }: {
   rec: NonNullable<ReturnType<typeof recommend>>;
   owned: Set<WardrobeSlug>;
   setAside?: ReadonlyMap<WardrobeSlug, SetAsideReason>;
   onOpenWardrobe: () => void;
+  /** "Clothing" only for toddlers behind the toddler switch. */
+  clothingLabel?: string;
 }) {
   const [unit] = useTempUnit();
   // Walking footwear is its own role (T14): shown apart from socks/accessories.
@@ -63,7 +66,7 @@ export function OutfitResult({
           </h2>
         ) : (
           <p className="text-[11px] font-medium uppercase tracking-widest text-primary/60 mb-2">
-            Baby clothing
+            {clothingLabel}
           </p>
         )}
         <div className="space-y-3">

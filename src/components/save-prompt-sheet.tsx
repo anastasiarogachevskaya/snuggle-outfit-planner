@@ -1,26 +1,38 @@
 import { useNavigate } from "@tanstack/react-router";
+import { BABY_WORDING, type ChildWording } from "@/lib/child-wording";
 
 export type SavePromptKind = "wardrobe" | "feedback" | "profile" | null;
 
-const COPY: Record<Exclude<SavePromptKind, null>, { title: string; body: string }> = {
+const copyFor = (
+  w: ChildWording,
+): Record<Exclude<SavePromptKind, null>, { title: string; body: string }> => ({
   wardrobe: {
     title: "Want recommendations based on your actual wardrobe?",
     body: "Create a free account to save your wardrobe.",
   },
   feedback: {
-    title: "Help Layerly learn what works for your baby.",
+    title: `Help Layerly learn what works for your ${w.noun}.`,
     body: "Create a free account to save your feedback and personalize future recommendations.",
   },
   profile: {
-    title: "Save your baby's profile",
-    body: "Create a free account to save your baby's profile.",
+    title: `Save your ${w.possessive} profile`,
+    body: `Create a free account to save your ${w.possessive} profile.`,
   },
-};
+});
 
-export function SavePromptSheet({ kind, onClose }: { kind: SavePromptKind; onClose: () => void }) {
+export function SavePromptSheet({
+  kind,
+  onClose,
+  wording = BABY_WORDING,
+}: {
+  kind: SavePromptKind;
+  onClose: () => void;
+  /** "child" wording only for toddlers behind the toddler switch. */
+  wording?: ChildWording;
+}) {
   const navigate = useNavigate();
   if (!kind) return null;
-  const copy = COPY[kind];
+  const copy = copyFor(wording)[kind];
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 px-4 pb-[calc(1rem+var(--safe-area-bottom,0px))]">

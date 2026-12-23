@@ -4,8 +4,8 @@ import { toast } from "sonner";
 import { toddlerRulesApply, toddlerSupportEnabled } from "@/lib/feature-flags";
 import { ageInMonths } from "@/lib/baby-age";
 import {
+  applyLocalProfileEdit,
   clearGuestProfile,
-  GUEST_AGE_OPTIONS,
   GUEST_DEFAULT_WARDROBE,
   createGuestProfile,
   createLocalProfile,
@@ -54,6 +54,13 @@ import { localizeClothingText } from "@/lib/clothing-text";
 import { TemperaturePreference } from "@/components/temperature-preference";
 import { ChildPreferencesFields } from "@/components/child-preferences-fields";
 import { compactChildPreferences } from "@/lib/child-preferences";
+import {
+  ageChoiceOptions,
+  guestProfileAge,
+  legacyAgeChoiceOptions,
+  withAgeChoice,
+} from "@/lib/age-choice";
+import { childWording, preAgeWording, type ChildWording } from "@/lib/child-wording";
 
 export const Route = createFileRoute("/try")({
   head: () => ({
@@ -122,6 +129,9 @@ function TryPage() {
     }
 
     if (!profile) return setStep(ios ? "baby" : "age");
+    // An old "1+ years" trial profile is kept whole, but its age is too vague
+    // to use as a toddler age: ask for a closer age group first.
+    if (!ios && guestProfileAge(profile).needsChoice) return setStep("age");
     if (ios) {
       if (profile.setupComplete || profile.onboardingStep === "complete") return setStep("today");
       if (profile.onboardingStep === "location") return setStep("location");
@@ -200,17 +210,35 @@ function TryPage() {
   }
 
   if (step === "age") {
+    const toddlerOn = toddlerSupportEnabled();
+    // Only an existing "1+ years" profile is asked again; it keeps everything else.
+    const legacy = profile && guestProfileAge(profile).needsChoice ? profile : null;
+    const options = legacy ? legacyAgeChoiceOptions() : ageChoiceOptions();
     return (
-      <Shell title="How old is your baby?" subtitle="This shapes the layers we suggest.">
+      <Shell
+        title={legacy ? "How old is your child now?" : `How old is your ${preAgeWording().noun}?`}
+        subtitle={
+          legacy
+            ? "You picked \u201c1+ years\u201d before. Choose the closer age group \u2014 everything else stays as it is."
+            : "This shapes the layers we suggest."
+        }
+      >
         <div className="space-y-3">
-          {GUEST_AGE_OPTIONS.map((o) => {
-            const comingSoon = o.comingSoon && !toddlerSupportEnabled();
+          {options.map((o) => {
+            const comingSoon = o.comingSoon && !toddlerOn;
             return (
               <button
                 key={o.id}
                 disabled={comingSoon}
                 onClick={() => {
                   logEvent("try_age_selected", { age_band: o.id });
+                  if (legacy) {
+                    const next = withAgeChoice(legacy, o.id as GuestAgeBand);
+                    writeGuestProfile(next);
+                    setProfile(next);
+                    setStep(next.latitude == null ? "location" : "today");
+                    return;
+                  }
                   const p = createGuestProfile(o.id as GuestAgeBand);
                   writeGuestProfile(p);
                   setProfile(p);
@@ -224,6 +252,11 @@ function TryPage() {
             );
           })}
         </div>
+        {toddlerOn && (
+          <p className="mt-6 text-center text-xs text-ink/50">
+            Layerly doesn't cover children aged 3 and over yet.
+          </p>
+        )}
         <p className="mt-6 text-center text-xs text-ink/40">
           Nothing is saved to an account. You can create one later.
         </p>
@@ -264,7 +297,7 @@ function TryPage() {
       <LocalProfile
         profile={profile}
         onSave={(patch) => {
-          const next = { ...profile, ...patch };
+          const next = applyLocalProfileEdit(profile, patch);
           if (!writeGuestProfile(next)) return false;
           setProfile(next);
           setStep("today");
@@ -287,6 +320,7 @@ function TryPage() {
   if (localFirst && step === "account") {
     return (
       <LocalAccount
+        wording={childWording(ageInMonths(profile.dob))}
         onBack={() => setStep("profile")}
         onCreateAccount={() => {
           logEvent("try_create_account_clicked");
@@ -369,7 +403,11 @@ function TryPage() {
           },
         }}
       />
-      <SavePromptSheet kind={prompt} onClose={() => setPrompt(null)} />
+      <SavePromptSheet
+        kind={prompt}
+        wording={childWording(ageInMonths(profile.dob))}
+        onClose={() => setPrompt(null)}
+      />
     </>
   );
 }
@@ -383,9 +421,14 @@ function BabyStep({
   const [dob, setDob] = useState("");
   const [temperaturePref, setTemperaturePref] = useState(3);
   const today = new Date().toISOString().slice(0, 10);
+  // No age is known yet, so the toddler preview uses the neutral word.
+  const wording = preAgeWording();
 
   return (
-    <Shell title="Tell us about your baby" subtitle="This shapes the layers we suggest.">
+    <Shell
+      title={`Tell us about your ${wording.noun}`}
+      subtitle="This shapes the layers we suggest."
+    >
       <form
         className="space-y-6"
         onSubmit={(event) => {
@@ -422,7 +465,11 @@ function BabyStep({
             onChange={(e) => setDob(e.target.value)}
           />
         </label>
-        <TemperaturePreference value={temperaturePref} onChange={setTemperaturePref} />
+        <TemperaturePreference
+          value={temperaturePref}
+          onChange={setTemperaturePref}
+          noun={wording.noun}
+        />
         <button className="w-full rounded-2xl bg-primary py-4 font-medium text-primary-foreground shadow-md shadow-primary/20">
           Continue
         </button>
@@ -435,9 +482,11 @@ function BabyStep({
 }
 
 function LocalAccount({
+  wording,
   onBack,
   onCreateAccount,
 }: {
+  wording: ChildWording;
   onBack: () => void;
   onCreateAccount: () => void;
 }) {
@@ -449,9 +498,10 @@ function LocalAccount({
         </button>
         <h1 className="mt-6 font-serif text-3xl font-semibold">Create an account</h1>
         <p className="mt-4 text-sm leading-relaxed text-ink/70">
-          Right now your baby's profile, wardrobe and comfort ratings live only on this iPhone, and
-          disappear if you delete the app. Creating an account backs them up and lets you open
-          Layerly on another device. Everything you've already filled in comes with you.
+          Right now your {wording.possessive} profile, wardrobe and comfort ratings live only on
+          this iPhone, and disappear if you delete the app. Creating an account backs them up and
+          lets you open Layerly on another device. Everything you've already filled in comes with
+          you.
         </p>
         <button
           onClick={onCreateAccount}
@@ -568,6 +618,8 @@ function LocalProfile({
   const [prefs, setPrefs] = useState(() => guestPreferences(profile));
   const [saveFailed, setSaveFailed] = useState(false);
   const showPrefs = toddlerSupportEnabled();
+  // Follows the date being edited, so the wording matches the age on screen.
+  const wording = childWording(ageInMonths(dob));
   const [confirmReset, setConfirmReset] = useState(false);
   const today = new Date().toISOString().slice(0, 10);
 
@@ -600,7 +652,7 @@ function LocalProfile({
         <button type="button" onClick={onBack} className="text-sm text-ink/60">
           ← Today
         </button>
-        <h1 className="mt-6 font-serif text-3xl font-semibold">Baby profile</h1>
+        <h1 className="mt-6 font-serif text-3xl font-semibold">{wording.Noun} profile</h1>
         <div className="mt-8 space-y-6">
           <label className="block">
             <span className="mb-2 block text-xs font-medium uppercase tracking-widest text-primary/70">
@@ -628,7 +680,11 @@ function LocalProfile({
               onChange={(e) => setDob(e.target.value)}
             />
           </label>
-          <TemperaturePreference value={temperaturePref} onChange={setTemperaturePref} />
+          <TemperaturePreference
+            value={temperaturePref}
+            onChange={setTemperaturePref}
+            noun={wording.noun}
+          />
           {showPrefs && <ChildPreferencesFields value={prefs} onChange={setPrefs} />}
           <div>
             <p className="mb-2 text-sm font-medium">Location</p>
@@ -700,8 +756,8 @@ function LocalProfile({
               Reset local profile?
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-ink/60">
-              This permanently erases the baby profile, wardrobe and comfort ratings saved on this
-              iPhone.
+              This permanently erases the {wording.noun} profile, wardrobe and comfort ratings saved
+              on this iPhone.
             </p>
             <div className="mt-6 flex gap-2">
               <button

@@ -51,10 +51,8 @@ export function FeedbackPanel({
         <div className="mt-4 rounded-2xl bg-white/70 border border-accent/20 px-4 py-3 text-center text-sm text-ink/80 animate-in fade-in">
           {confirmation === "comfortable" &&
             "😊 Thanks! We'll remember this recommendation worked well."}
-          {confirmation === "cold" &&
-            "🥶 Thanks for letting us know your child was too cold."}
-          {confirmation === "warm" &&
-            "🥵 Thanks for letting us know your child was too warm."}
+          {confirmation === "cold" && "🥶 Thanks for letting us know your child was too cold."}
+          {confirmation === "warm" && "🥵 Thanks for letting us know your child was too warm."}
         </div>
       )}
     </section>

@@ -23,6 +23,8 @@ import { TemperaturePreference } from "@/components/temperature-preference";
 import { ChildPreferencesFields } from "@/components/child-preferences-fields";
 import { DEFAULT_CHILD_PREFERENCES, normalizeChildPreferences } from "@/lib/child-preferences";
 import { toddlerSupportEnabled } from "@/lib/feature-flags";
+import { childWording } from "@/lib/child-wording";
+import { ageInMonths } from "@/lib/baby-age";
 
 export const Route = createFileRoute("/_authenticated/baby")({
   head: () => ({
@@ -167,7 +169,9 @@ function BabyPage() {
         <Link to="/today" className="text-sm text-ink/60">
           ← Today
         </Link>
-        <h1 className="mt-6 text-3xl font-serif font-semibold">Baby profile</h1>
+        <h1 className="mt-6 text-3xl font-serif font-semibold">
+          {childWording(ageInMonths(dob)).Noun} profile
+        </h1>
 
         <form
           className="mt-8 space-y-6"
@@ -199,7 +203,11 @@ function BabyPage() {
             />
           </Field>
 
-          <TemperaturePreference value={pref} onChange={setPref} />
+          <TemperaturePreference
+            value={pref}
+            onChange={setPref}
+            noun={childWording(ageInMonths(dob)).noun}
+          />
 
           {showPrefs && <ChildPreferencesFields value={prefs} onChange={setPrefs} />}
 

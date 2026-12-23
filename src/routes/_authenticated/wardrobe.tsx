@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { childWording } from "@/lib/child-wording";
+import { ageInMonths } from "@/lib/baby-age";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -165,7 +167,7 @@ function WardrobePage() {
     <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-canvas font-sans text-ink">
       <div className="mx-auto w-full max-w-md min-w-0 px-6 py-8">
         <Link to="/baby" className="text-sm text-ink/60">
-          ← Baby profile
+          ← {childWording(ageInMonths(babyQ.data?.dob)).Noun} profile
         </Link>
         <h1 className="mt-6 text-3xl font-serif font-semibold">Wardrobe</h1>
         <p className="mt-2 text-ink/60 text-sm">

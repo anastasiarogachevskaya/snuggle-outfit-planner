@@ -14,7 +14,12 @@ import {
 
 export const GUEST_STORAGE_KEY = "layerly:guest";
 
-export type GuestAgeBand = "newborn" | "1-3m" | "3-6m" | "6-12m" | "1y+";
+/**
+ * "1y+" is the legacy "1+ years" trial choice: kept readable so old profiles
+ * load, but too vague to treat as a precise age (see age-choice.ts).
+ */
+export type GuestAgeBand = "newborn" | "1-3m" | "3-6m" | "6-12m" | "1y+" | "12-23m" | "24-35m";
+export const LEGACY_ONE_PLUS_BAND: GuestAgeBand = "1y+";
 export type LocalOnboardingStep = "baby" | "location" | "wardrobe" | "complete";
 
 /**
@@ -60,17 +65,26 @@ export type GuestProfile = {
 
 export const GUEST_PROFILE_VERSION = 3;
 
-export const GUEST_AGE_OPTIONS: {
+export type GuestAgeOption = {
   id: GuestAgeBand;
   label: string;
   months: number;
   comingSoon?: boolean;
-}[] = [
+};
+
+/** The original trial choices, unchanged while the toddler switch is off. */
+export const GUEST_AGE_OPTIONS: GuestAgeOption[] = [
   { id: "newborn", label: "Newborn (0–1 month)", months: 0.5 },
   { id: "1-3m", label: "1–3 months", months: 2 },
   { id: "3-6m", label: "3–6 months", months: 4.5 },
   { id: "6-12m", label: "6–12 months", months: 9 },
   { id: "1y+", label: "1+ years", months: 15, comingSoon: true },
+];
+
+/** Toddler age groups (completed months), offered only behind the toddler switch. */
+export const TODDLER_AGE_OPTIONS: GuestAgeOption[] = [
+  { id: "12-23m", label: "12–23 months", months: 18 },
+  { id: "24-35m", label: "24–35 months", months: 30 },
 ];
 
 /** A realistic starter wardrobe so guests get useful recommendations instantly. */
@@ -90,7 +104,8 @@ export const GUEST_DEFAULT_WARDROBE: WardrobeSlug[] = [
 ];
 
 export function dobFromAgeBand(band: GuestAgeBand): string {
-  const months = GUEST_AGE_OPTIONS.find((o) => o.id === band)?.months ?? 3;
+  const months =
+    [...GUEST_AGE_OPTIONS, ...TODDLER_AGE_OPTIONS].find((o) => o.id === band)?.months ?? 3;
   const d = new Date();
   d.setDate(d.getDate() - Math.round(months * 30.44));
   return d.toISOString().slice(0, 10);
@@ -113,6 +128,21 @@ export function createGuestProfile(band: GuestAgeBand): GuestProfile {
     feedback: [],
     createdAt: new Date().toISOString(),
   };
+}
+
+/**
+ * Apply the profile screen's edits. Everything not in the edit — wardrobe,
+ * garment details, ratings, the sample marker — is kept. When the parent
+ * changes the date of birth it becomes their exact answer, so the trial's
+ * age-group marker is dropped; an unchanged date keeps it.
+ */
+export function applyLocalProfileEdit(
+  profile: GuestProfile,
+  edit: Partial<GuestProfile>,
+): GuestProfile {
+  const next = { ...profile, ...edit };
+  if (edit.dob !== undefined && edit.dob !== profile.dob) delete next.ageBand;
+  return next;
 }
 
 /**
@@ -232,6 +262,8 @@ export function clearGuestProfile() {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(GUEST_STORAGE_KEY);
+    // The wardrobe-review dismissal belongs to the erased profile.
+    window.localStorage.removeItem("layerly:wardrobeReviewDismissed:guest");
   } catch {
     /* nothing to clear if storage is unavailable */
   }

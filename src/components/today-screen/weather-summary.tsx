@@ -14,6 +14,7 @@ export function WeatherSummary({
   forecastUnavailable = false,
   forecastSource,
   requestedDeparture,
+  profileLabel = "baby profile",
 }: {
   weather: Awaited<ReturnType<typeof fetchWeather>> | undefined;
   isLoading: boolean;
@@ -26,6 +27,8 @@ export function WeatherSummary({
   forecastUnavailable?: boolean;
   forecastSource?: Awaited<ReturnType<typeof fetchWeather>>;
   requestedDeparture?: string;
+  /** "child profile" only for toddlers behind the toddler switch. */
+  profileLabel?: string;
 }) {
   const [unit] = useTempUnit();
   if (weather) {
@@ -94,7 +97,7 @@ export function WeatherSummary({
     <p className="text-sm text-ink/60">
       Add a location on your{" "}
       <button onClick={onOpenProfile} className="text-primary underline">
-        baby profile
+        {profileLabel}
       </button>{" "}
       to see the weather.
     </p>

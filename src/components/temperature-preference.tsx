@@ -15,9 +15,12 @@ export function temperaturePreferenceLabel(value: number) {
 export function TemperaturePreference({
   value,
   onChange,
+  noun = "baby",
 }: {
   value: number;
   onChange: (value: number) => void;
+  /** "child" only for toddlers behind the toddler switch; "baby" otherwise. */
+  noun?: "baby" | "child";
 }) {
   const currentLabel = temperaturePreferenceLabel(value);
 
@@ -30,7 +33,7 @@ export function TemperaturePreference({
         {currentLabel}
       </p>
       <p className="mt-1 text-sm leading-relaxed text-ink/60">
-        Does your baby usually feel warmer or colder than expected?
+        Does your {noun} usually feel warmer or colder than expected?
       </p>
 
       <div className="mt-4 grid grid-cols-5 gap-2" aria-label="Temperature preference">
