@@ -50,7 +50,8 @@
 - [ ] Footwear policy (not scheduled): when footwear must be insulated, and whether stated-waterproof shoes should beat unconfirmed rain boots
 - [ ] Thermal activation (not scheduled): needs explicit "thermals needed" rules, validated thermal warmth values (current 0 is a placeholder), and Layer up thermal controls with end-to-end checks
 - [ ] Sleep policy (not scheduled): whether footless or unknown-coverage pajamas need socks beyond the existing cold-room-without-a-suitable-sack rule; no new threshold added
-- [ ] T28 Live signed-in browser check of Wardrobe Details and availability on Today (needs a dedicated test account)
+- [ ] T26 feedback context (not scheduled): actual worn and packed clothing remain unknown; Layer up selections are not saved with ratings; assistant-created ratings contain only situation and temperatures
+- [ ] T28 Live signed-in browser checks of Wardrobe Details and availability on Today, the assistant, and the sign-in email flow (needs an isolated test account and safe email test environment)
 
 ## Open (needs the user)
 

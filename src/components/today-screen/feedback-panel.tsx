@@ -52,9 +52,9 @@ export function FeedbackPanel({
           {confirmation === "comfortable" &&
             "😊 Thanks! We'll remember this recommendation worked well."}
           {confirmation === "cold" &&
-            "🥶 Thanks! We'll make future recommendations slightly warmer."}
+            "🥶 Thanks for letting us know your child was too cold."}
           {confirmation === "warm" &&
-            "🥵 Thanks! We'll make future recommendations slightly lighter."}
+            "🥵 Thanks for letting us know your child was too warm."}
         </div>
       )}
     </section>
