@@ -35,7 +35,9 @@ export type ProfileAge = {
 export function ageChoiceOptions(enabled = toddlerSupportEnabled()): GuestAgeOption[] {
   if (!enabled) return GUEST_AGE_OPTIONS;
   return [
-    ...GUEST_AGE_OPTIONS.filter((o) => o.id !== LEGACY_ONE_PLUS_BAND),
+    ...GUEST_AGE_OPTIONS.filter((o) => o.id !== LEGACY_ONE_PLUS_BAND).map((o) =>
+      o.id === "6-12m" ? { ...o, label: "6–11 months" } : o,
+    ),
     ...TODDLER_AGE_OPTIONS,
   ];
 }
@@ -50,6 +52,8 @@ export function guestProfileAge(
   reference: string | Date = new Date(),
   enabled = toddlerSupportEnabled(),
 ): ProfileAge {
+  if (enabled && profile.ageBand === LEGACY_ONE_PLUS_BAND)
+    return { months: null, stage: "unknown", precision: "legacy", needsChoice: true };
   const months = completedMonths(profile.dob, reference);
   const stage = stageFromMonths(months);
   if (profile.ageBand === LEGACY_ONE_PLUS_BAND)

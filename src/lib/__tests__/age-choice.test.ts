@@ -137,11 +137,19 @@ describe("T27 age choices", () => {
       "Newborn (0–1 month)",
       "1–3 months",
       "3–6 months",
-      "6–12 months",
+      "6–11 months",
       "12–23 months",
       "24–35 months",
     ]);
     expect(ageChoiceOptions(true).some((o) => o.comingSoon)).toBe(false);
+    const { label: _enabledLabel, ...enabledSix } = ageChoiceOptions(true).find(
+      (o) => o.id === "6-12m",
+    )!;
+    const { label: _legacyLabel, ...legacySix } = GUEST_AGE_OPTIONS.find(
+      (o) => o.id === "6-12m",
+    )!;
+    expect(enabledSix).toEqual(legacySix);
+    expect(GUEST_AGE_OPTIONS.find((o) => o.id === "6-12m")?.label).toBe("6–12 months");
     expect(legacyAgeChoiceOptions()).toEqual(TODDLER_AGE_OPTIONS);
     expect(preAgeWording(true).noun).toBe("child");
   });
@@ -164,8 +172,13 @@ describe("T27 legacy '1+ years' profiles", () => {
     const age = guestProfileAge(upgraded!.profile, "2026-06-15", true);
     expect(age.precision).toBe("legacy");
     expect(age.needsChoice).toBe(true);
+    expect(age.months).toBeNull();
+    expect(age.stage).toBe("unknown");
+    expect(toddlerRulesApply(age.months, true)).toBe(false);
     // Switch off: nothing is asked and the profile works as before.
-    expect(guestProfileAge(upgraded!.profile, "2026-06-15", false).needsChoice).toBe(false);
+    const disabled = guestProfileAge(upgraded!.profile, "2026-06-15", false);
+    expect(disabled.needsChoice).toBe(false);
+    expect(disabled.months).toBe(completedMonths(upgraded!.profile.dob, "2026-06-15"));
   });
 
   it("choosing an age group changes only the age and keeps everything else", () => {
@@ -195,6 +208,7 @@ describe("T27 legacy '1+ years' profiles", () => {
     expect(again.preferences).toEqual({ clothing_style: "tops", nappy_use: "no" });
     expect(again.feedback).toEqual([{ rating: "cold", createdAt: "2026-01-02T08:00:00.000Z" }]);
     expect(again.name).toBe("Baby");
+    expect(again.wardrobeSample).toBe(false);
   });
 
   it("never replaces a birthday the parent entered with a guessed date", () => {

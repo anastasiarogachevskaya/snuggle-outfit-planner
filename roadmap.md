@@ -43,6 +43,7 @@
 - [x] T23 Toddler outfit results separate Wear now, available Take along items, Later change instructions and Still open limitations; 677 enabled tests, legacy suites and 22 phone/desktop browser scenarios pass
 - [x] T24 Toddler Check my outfit and Layer up preserve clothing roles, one-piece coverage, footwear, rain protection and uncertainty; 687 enabled tests and 10 phone/desktop browser checks pass
 - [x] T27 Toddler age choices (12–23, 24–35 months), old "1+ years" profiles asked for a closer age group, child wording, dismissible wardrobe-review prompt and not-covered notice (all gated); phone/desktop checks with the switch on and off
+- [x] T27A Enabled trial label 6–11 months (stored choice unchanged); legacy age stays unknown until resolved, including wardrobe entry links; 52 focused tests, 766 enabled / 707 preview with 59 expected skips, and enabled/disabled phone preview checks
 - [ ] Verification remainder: standalone explicit production build (manual builds unavailable in this managed environment; standalone typecheck and automatic preview builds pass)
 - [ ] Walking/riding policy (not scheduled): whether a mixed outing's walking outfit is warm enough for sitting in an exposed stroller, or too warm when carried
 - [ ] Rain policy (not scheduled): validated shell-warmth handling and whether any shell may safely layer over warm outerwear; checker and Layer up controls are now covered
@@ -52,7 +53,7 @@
 - [ ] Thermal activation (not scheduled): needs explicit "thermals needed" rules, validated thermal warmth values (current 0 is a placeholder), and Layer up thermal controls with end-to-end checks
 - [ ] Sleep policy (not scheduled): whether footless or unknown-coverage pajamas need socks beyond the existing cold-room-without-a-suitable-sack rule; no new threshold added
 - [ ] T26 feedback context (not scheduled): actual worn and packed clothing remain unknown; Layer up selections are not saved with ratings; assistant-created ratings contain only situation and temperatures
-- [ ] T27 wording remainder (not scheduled): the infant Layer up checker, page titles/descriptions and account-deletion text still say "baby"; "6–12 months" and "12–23 months" both mention 12 in the enabled age list
+- [ ] T27 wording remainder (not scheduled): the infant Layer up checker, page titles/descriptions and account-deletion text still say "baby"
 - [ ] T28 Live signed-in browser checks of Wardrobe Details and availability on Today, the assistant, and the sign-in email flow (needs an isolated test account and safe email test environment)
 
 ## Open (needs the user)

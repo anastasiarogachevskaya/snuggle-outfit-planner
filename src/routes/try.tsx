@@ -114,6 +114,9 @@ function TryPage() {
     const ios = isIOSApp();
     setLocalFirst(ios);
 
+    // Resolve a legacy age before any trial entry point, including wardrobe links.
+    if (!ios && profile && guestProfileAge(profile).needsChoice) return setStep("age");
+
     // `?step=wardrobe` opens the wardrobe setup straight away, with no sign-up
     // and no baby/location questions first — handy for demos and testing.
     const wantsWardrobe =
@@ -129,9 +132,6 @@ function TryPage() {
     }
 
     if (!profile) return setStep(ios ? "baby" : "age");
-    // An old "1+ years" trial profile is kept whole, but its age is too vague
-    // to use as a toddler age: ask for a closer age group first.
-    if (!ios && guestProfileAge(profile).needsChoice) return setStep("age");
     if (ios) {
       if (profile.setupComplete || profile.onboardingStep === "complete") return setStep("today");
       if (profile.onboardingStep === "location") return setStep("location");
