@@ -44,7 +44,6 @@
 - [x] T24 Toddler Check my outfit and Layer up preserve clothing roles, one-piece coverage, footwear, rain protection and uncertainty; 687 enabled tests and 10 phone/desktop browser checks pass
 - [x] T27 Toddler age choices (12–23, 24–35 months), old "1+ years" profiles asked for a closer age group, child wording, dismissible wardrobe-review prompt and not-covered notice (all gated); phone/desktop checks with the switch on and off
 - [x] T27A Enabled trial label 6–11 months (stored choice unchanged); legacy age stays unknown until resolved, including wardrobe entry links; 52 focused tests, 766 enabled / 707 preview with 59 expected skips, and enabled/disabled phone preview checks
-- [ ] Verification remainder: standalone explicit production build (manual builds unavailable in this managed environment; standalone typecheck and automatic preview builds pass)
 - [ ] Walking/riding policy (not scheduled): whether a mixed outing's walking outfit is warm enough for sitting in an exposed stroller, or too warm when carried
 - [ ] Rain policy (not scheduled): validated shell-warmth handling and whether any shell may safely layer over warm outerwear; checker and Layer up controls are now covered
 - [ ] Rain policy (not scheduled): whether snowy ground needs waterproof legs, and whether a warm jacket or winter overall may be added just for rain
@@ -54,7 +53,12 @@
 - [ ] Sleep policy (not scheduled): whether footless or unknown-coverage pajamas need socks beyond the existing cold-room-without-a-suitable-sack rule; no new threshold added
 - [ ] T26 feedback context (not scheduled): actual worn and packed clothing remain unknown; Layer up selections are not saved with ratings; assistant-created ratings contain only situation and temperatures
 - [ ] T27 wording remainder (not scheduled): the infant Layer up checker, page titles/descriptions and account-deletion text still say "baby"
-- [ ] T28 Live signed-in browser checks of Wardrobe Details and availability on Today, the assistant, and the sign-in email flow (needs an isolated test account and safe email test environment)
+- [x] T28 Readiness review: phone-kept flows 24/24 at phone and desktop, suites 707/59 skip (off, preview) and 766 (public), typecheck, production build and 6 e2e specs pass; production and live site keep toddler support off. Report in Files (T28-readiness.md). Verdict: not ready for T29
+- [ ] T28 blocker: live signed-in checks (signup + profile transfer, Profile, Wardrobe Details, setup, Today, assistant, sign-in email) — needs a dedicated test account; skipped by the owner's choice
+- [ ] T28 blocker: cold-weather footwear — walking shoes chosen over owned winter boots at -12°C with no "not assessed" note unless ground is snow
+- [ ] T28 blocker: toddler walking results still say "for a baby" and "check baby's neck or chest"
+- [ ] T28 blocker: snow — protection for legs/body neither assessed nor shown as open
+- [ ] T28 follow-ups: rain with ground "Not sure" picks walking shoes over rain boots (tip only); stale "Unassessed warmth" for an unavailable rain suit; infant age labels share endpoints; web trial sample wardrobe has no shoes or rain gear
 
 ## Open (needs the user)
 
