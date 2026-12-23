@@ -122,6 +122,20 @@ export function assistantOutfitSummary(rec: Recommendation, toddler: boolean) {
       slug: p.slug,
       availability: p.availability,
     })),
+    // Walking footwear: ownership, waterproofing and warmth stay separate.
+    // Warmth is never assessed; the pick follows a fixed order, not temperature.
+    footwear: rec.footwear
+      ? {
+          selected: rec.footwear.selected,
+          missing: rec.footwear.missingSlug,
+          ground: rec.footwear.ground,
+          waterproofing: rec.footwear.waterproof,
+          warmth: rec.footwear.warmth.status,
+          selection_basis: rec.footwear.warmth.selectionBasis,
+          other_available_pairs: rec.footwear.warmth.alternatives,
+          stated_insulation: rec.footwear.warmth.statedInsulation,
+        }
+      : null,
     still_open: stillOpen,
     forecast_coverage: prep?.coverage ?? null,
     fully_assessed: stillOpen.length === 0 && rec.missing.length === 0,

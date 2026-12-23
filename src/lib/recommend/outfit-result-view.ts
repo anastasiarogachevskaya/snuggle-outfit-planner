@@ -2,6 +2,7 @@ import { localizeClothingText } from "../clothing-text";
 import type { Recommendation } from "../recommend";
 import { LABEL_BY_SLUG, type WardrobeSlug } from "../wardrobe-catalog";
 import { unassessedWarmth } from "./warmth";
+import { footwearWarmthText } from "./footwear";
 import type {
   ChangeGarment,
   LaterChange,
@@ -84,9 +85,20 @@ const STATUS_TEXT = {
 
 const AREA_TEXT: Record<string, string> = { upper_body: "upper body", lower_body: "legs" };
 
-/** Departure protection gaps from the shared recommendation, worded for parents. */
+/**
+ * Departure needs still open in the shared recommendation, worded for
+ * parents: protection gaps, plus footwear warmth, which is never assessed
+ * whenever walking footwear is part of the result (any ground, any pair).
+ */
 export function protectionNeeds(rec: Recommendation, unit: TextUnit): string[] {
   const out: string[] = [];
+  if (rec.footwear)
+    out.push(
+      localizeClothingText(
+        footwearWarmthText(rec.footwear, (slug) => garmentName(slug, unit)),
+        unit,
+      ),
+    );
   for (const gap of rec.footwear?.gaps ?? []) {
     if (gap.kind === "waterproofing")
       out.push(

@@ -21,6 +21,7 @@ import {
   outfitRecommendationInput,
   type OutfitRecommendationInput,
 } from "@/lib/mcp/outfit-recommendation";
+import { protectionNeeds } from "@/lib/recommend/outfit-result-view";
 
 const REF = "2026-11-26T10:00:00Z";
 function forecast(hours = 4, code = 61): Weather {
@@ -240,5 +241,54 @@ describe("T25 input validation", () => {
       { situation: "outdoor" },
     ])
       expect(schema.safeParse({ ...base, ...bad }).success).toBe(false);
+  });
+});
+
+describe("T28A: assistant and Today report unassessed footwear warmth alike", () => {
+  const COLD: Weather = { ...forecast(4, 3), feelsLikeC: -12, tempC: -10, hourlyFeelsLikeC: [-12, -12, -12, -12], hourlyTempC: [-10, -10, -10, -10] };
+  const rows = [
+    ...WARDROBE.filter((r) => r.slug !== "rain_boots"),
+    row("everyday_shoes"),
+    row("winter_boots", { insulation: "insulated" }),
+    row("winter_overall"),
+  ];
+  const build = (input: OutfitRecommendationInput, ageMonths = 20) =>
+    buildAssistantRecommendation({
+      input,
+      baby,
+      ageMonths,
+      wardrobe: resolveEligibleWardrobe(rows as never),
+      weather: COLD,
+      reference: REF,
+    })!;
+
+  it("10°F walk: structured result, still-open list and explanation all say not assessed", () => {
+    if (!toddlerRulesApply(20)) return;
+    for (const ground of [undefined, "dry", "wet", "snow"] as const) {
+      const a = build({ baby_id: "a", situation: "walk", transport_mode: "none", movement: "walking", ...(ground ? { ground } : {}) });
+      const s = a.summary;
+      expect(s.footwear?.warmth).toBe("not_assessed");
+      expect(s.footwear?.selected).toBe(a.rec.footwear?.selected ?? null);
+      const line = s.still_open.find((t) => t.startsWith("Footwear warmth: not assessed"));
+      expect(line).toBeDefined();
+      expect(s.fully_assessed).toBe(false);
+      const text = assistantExplanation(s);
+      expect(text).toContain("Footwear warmth: not assessed");
+      expect(text).toContain("not fully assessed");
+      expect(text).not.toMatch(/warm enough/i);
+      // Same sentence Today shows for the same result (Celsius wording).
+      expect(protectionNeeds(a.rec, "C")).toContain(line!);
+      if (ground === undefined || ground === "dry") {
+        expect(s.footwear?.selected).toBe("everyday_shoes");
+        expect(s.footwear?.selection_basis).toBe("fixed_type_order");
+        expect(s.footwear?.other_available_pairs).toEqual(["winter_boots"]);
+        expect(s.footwear?.stated_insulation).toBe("unknown");
+      }
+    }
+  });
+
+  it("infants and seated outings carry no footwear block", () => {
+    expect(build({ baby_id: "a", situation: "walk", transport_mode: "none", movement: "walking" }, 8).summary.footwear).toBeNull();
+    expect(build({ baby_id: "a", situation: "walk", transport_mode: "sitting-stroller", movement: "seated" }).summary.footwear).toBeNull();
   });
 });

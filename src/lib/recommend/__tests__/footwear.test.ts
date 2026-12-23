@@ -2,6 +2,7 @@
 import { describe, expect, it } from "bun:test";
 import {
   FOOTWEAR_NOT_JUDGED,
+  footwearWarmthText,
   selectWalkingFootwear,
   walkingFootwearApplies,
   WALKING_FOOTWEAR_SLUGS,
@@ -13,6 +14,7 @@ import {
   outingEngineFields,
   type OutingInput,
 } from "../../outing-context";
+import { protectionNeeds } from "../outfit-result-view";
 import { clothingNeedsFromRecommendation, withClothingNeeds } from "../../clothing-needs";
 import type { GarmentDetails } from "../../garment-details";
 import { resolveEligibleWardrobe, type WardrobeItemRow } from "../../wardrobe-eligibility";
@@ -142,7 +144,8 @@ describe("selection by ground", () => {
     expect(f.waterproof).toBe("unconfirmed");
     const text = f.notes.join(" ");
     expect(text).toContain("aren't confirmed as waterproof");
-    expect(text).toContain("doesn't yet judge how warm");
+    expect(f.warmth.status).toBe("not_assessed");
+    expect(footwearWarmthText(f)).toContain("doesn't yet judge how warm");
   });
 
   it("stated insulation is carried as stated, never inferred", () => {
@@ -464,7 +467,7 @@ describe("T14A: available footwear vs satisfied protection", () => {
     expect(f.protection?.insulation).toBe("unknown");
     expect(f.notJudged).toEqual(FOOTWEAR_NOT_JUDGED);
     expect([...f.notJudged]).toEqual(["insulation", "grip", "overall_suitability"]);
-    expect(f.notes.join(" ")).toContain("doesn't yet judge how warm");
+    expect(footwearWarmthText(f)).toContain("doesn't yet judge how warm");
   });
 
   it("dry and unstated ground keep the stable fallback order with no protection gap", () => {
@@ -524,6 +527,180 @@ describe("T14A: available footwear vs satisfied protection", () => {
       expect(footwearIn(r.accessories.map((a) => a.slug))).toEqual(["rain_boots"]);
       expect(r.missing.filter((s) => FOOT.has(s))).toEqual(["rain_boots"]);
       expect(r.footwear?.waterproofingMet).toBe(false);
+    });
+  });
+});
+
+describe("T28A: footwear warmth is always unassessed", () => {
+  const GROUNDS = ["dry", "wet", "snow", undefined] as const;
+  const all = own("everyday_shoes", "rain_boots", "winter_boots");
+  // Wording that would amount to a warmth verdict on a pair.
+  const VERDICT = /warm enough|too cold for|warmer than|is warm\b|are warm\b|not warm/i;
+
+  it("every ground and every owned combination reports warmth as not assessed", () => {
+    const sets = [
+      all,
+      own("everyday_shoes"),
+      own("winter_boots"),
+      own("rain_boots"),
+      own("everyday_shoes", "winter_boots"),
+      own(),
+    ];
+    for (const ground of GROUNDS)
+      for (const owned of sets)
+        for (const movement of ["walking", "active", "mixed"] as const) {
+          const f = selectWalkingFootwear({ movement, ground, owned });
+          expect(f.warmth.status).toBe("not_assessed");
+          const text = footwearWarmthText(f);
+          expect(text).toContain("Footwear warmth: not assessed");
+          expect(text).not.toMatch(VERDICT);
+          // Warmth stays apart from the waterproofing result and its gaps.
+          expect(f.gaps.every((g) => g.kind !== ("warmth" as string))).toBe(true);
+        }
+  });
+
+  it("the type order is reported as a fixed order, never a warmth choice", () => {
+    const dry = selectWalkingFootwear({ movement: "walking", ground: "dry", owned: all });
+    expect(dry.selected).toBe("everyday_shoes");
+    expect(dry.warmth.selectionBasis).toBe("fixed_type_order");
+    expect(dry.warmth.alternatives).toEqual(["winter_boots", "rain_boots"]);
+    const text = footwearWarmthText(dry);
+    expect(text).toContain("weren't chosen for warmth");
+    expect(text).toContain("winter boots");
+    expect(text).toContain("choose the pair that keeps feet warm");
+
+    const unknown = selectWalkingFootwear({ movement: "walking", owned: all });
+    expect(unknown.warmth).toEqual(dry.warmth);
+
+    const wet = selectWalkingFootwear({ movement: "walking", ground: "wet", owned: all });
+    expect(wet.warmth.selectionBasis).toBe("stated_waterproofing_then_type_order");
+    const snow = selectWalkingFootwear({ movement: "walking", ground: "snow", owned: all });
+    expect(snow.selected).toBe("winter_boots");
+    expect(snow.warmth.selectionBasis).toBe("stated_waterproofing_then_type_order");
+    expect(footwearWarmthText(snow)).toContain("weren't chosen for warmth");
+  });
+
+  it("a single pair asks the parent to check it; no pair still says not assessed", () => {
+    const one = selectWalkingFootwear({ movement: "active", ground: "dry", owned: own("winter_boots") });
+    expect(one.warmth.alternatives).toEqual([]);
+    expect(footwearWarmthText(one)).toContain("Check your winter boots keep feet warm.");
+    const none = selectWalkingFootwear({ movement: "active", ground: "dry", owned: own() });
+    expect(none.warmth).toEqual({
+      status: "not_assessed",
+      selectionBasis: "none_available",
+      alternatives: [],
+      statedInsulation: null,
+    });
+  });
+
+  it("unavailable and outgrown pairs are never offered as alternatives", () => {
+    const f = selectWalkingFootwear({
+      movement: "walking",
+      ground: "dry",
+      owned: own("everyday_shoes"),
+      setAside: new Map<WardrobeSlug, "outgrown" | "temporarily_unavailable">([
+        ["winter_boots", "temporarily_unavailable"],
+        ["rain_boots", "outgrown"],
+      ]),
+    });
+    expect(f.selected).toBe("everyday_shoes");
+    expect(f.warmth.alternatives).toEqual([]);
+    expect(footwearWarmthText(f)).not.toContain("winter boots");
+    expect(f.unusable).toEqual([
+      { slug: "winter_boots", reason: "temporarily_unavailable" },
+      { slug: "rain_boots", reason: "outgrown" },
+    ]);
+  });
+
+  it("stated insulation is repeated as stated and never changes the pick or becomes a verdict", () => {
+    for (const insulation of ["insulated", "light", "uninsulated", "unknown"] as const) {
+      const details = new Map<WardrobeSlug, Partial<GarmentDetails>>([
+        ["winter_boots", { insulation: "insulated" }],
+        ["everyday_shoes", { insulation }],
+      ]);
+      const f = selectWalkingFootwear({ movement: "walking", ground: "dry", owned: all, details });
+      // Insulated winter boots never jump the order: no rule says they should.
+      expect(f.selected).toBe("everyday_shoes");
+      expect(f.warmth.status).toBe("not_assessed");
+      expect(f.warmth.statedInsulation).toBe(insulation);
+      expect(f.protection?.insulation).toBe(insulation);
+      const text = footwearWarmthText(f);
+      expect(text).not.toMatch(VERDICT);
+      if (insulation === "unknown") expect(text).not.toContain("You marked");
+      else expect(text).toContain("hasn't judged whether that suits this temperature");
+    }
+  });
+
+  it("waterproofing results and gaps are unchanged by the warmth limitation", () => {
+    const yes = selectWalkingFootwear({
+      movement: "walking",
+      ground: "wet",
+      owned: own("rain_boots"),
+      details: wp([["rain_boots", "yes"]]),
+    });
+    expect(yes.waterproof).toBe("confirmed");
+    expect(yes.waterproofingMet).toBe(true);
+    expect(yes.gaps).toEqual([]);
+    expect(yes.warmth.status).toBe("not_assessed");
+    const no = selectWalkingFootwear({
+      movement: "walking",
+      ground: "snow",
+      owned: own("everyday_shoes"),
+      details: wp([["everyday_shoes", "no"]]),
+    });
+    expect(no.gaps).toEqual([{ kind: "waterproofing", status: "unmet", slug: "everyday_shoes" }]);
+    expect(no.warmth.status).toBe("not_assessed");
+  });
+
+  describe("shared recommendation output", () => {
+    const on = toddlerSupportEnabled();
+    const base = own("long_sleeve_bodysuit", "pants", "sweater", "winter_overall", "wool_socks", "warm_hat");
+    const run = (o: Omit<OutingInput, "situation">, ageMonths = 24, extra: WardrobeSlug[] = ["everyday_shoes", "winter_boots"]) =>
+      recommend({
+        // The T28 case: 10°F, walking, shoes and winter boots both owned.
+        feelsLikeC: -12,
+        tempPref: 3,
+        owned: new Set([...base, ...extra]),
+        ageMonths,
+        ...outingEngineFields(outing(o)),
+      } as RecommendInput);
+
+    it("T28 case: 10°F walk with shoes and winter boots says warmth was not assessed", () => {
+      if (!on) return expect(run({ movement: "walking" })?.footwear).toBeUndefined();
+      for (const ground of GROUNDS) {
+        const r = run({ movement: "walking", transportMode: "none", ...(ground ? { ground } : {}) })!;
+        expect(r.footwear?.warmth.status).toBe("not_assessed");
+        const open = protectionNeeds(r, "F");
+        const line = open.find((t) => t.startsWith("Footwear warmth: not assessed"));
+        expect(line).toBeDefined();
+        expect(line).not.toMatch(VERDICT);
+        if (ground === "snow") expect(r.footwear?.selected).toBe("winter_boots");
+        else if (ground !== "wet") {
+          expect(r.footwear?.selected).toBe("everyday_shoes");
+          expect(line).toContain("you also have winter boots");
+        }
+        // Footwear is still listed exactly once.
+        expect(footwearIn(r.accessories.map((a) => a.slug)).length).toBe(1);
+      }
+    });
+
+    it("no usable pair: the missing-footwear gap and the warmth limitation both stay", () => {
+      if (!on) return;
+      const r = run({ movement: "active", ground: "dry" }, 24, [])!;
+      expect(r.footwear?.gaps[0]?.kind).toBe("missing_footwear");
+      expect(protectionNeeds(r, "C").some((t) => t.startsWith("Footwear warmth: not assessed"))).toBe(true);
+    });
+
+    it("infants, seated outings and unstated movement get no footwear and no warmth line", () => {
+      for (const r of [
+        run({ movement: "walking" }, 8),
+        run({ movement: "seated", transportMode: "sitting-stroller" }),
+        run({ transportMode: "sitting-stroller" }),
+        run({ movement: "walking" }, 36),
+      ]) {
+        expect(r?.footwear).toBeUndefined();
+        expect(protectionNeeds(r!, "C").some((t) => t.includes("Footwear warmth"))).toBe(false);
+      }
     });
   });
 });

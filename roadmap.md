@@ -55,7 +55,8 @@
 - [ ] T27 wording remainder (not scheduled): the infant Layer up checker, page titles/descriptions and account-deletion text still say "baby"
 - [x] T28 Readiness review: phone-kept flows 24/24 at phone and desktop, suites 707/59 skip (off, preview) and 766 (public), typecheck, production build and 6 e2e specs pass; production and live site keep toddler support off. Report in Files (T28-readiness.md). Verdict: not ready for T29
 - [ ] T28 blocker: live signed-in checks (signup + profile transfer, Profile, Wardrobe Details, setup, Today, assistant, sign-in email) — needs a dedicated test account; skipped by the owner's choice
-- [ ] T28 blocker: cold-weather footwear — walking shoes chosen over owned winter boots at -12°C with no "not assessed" note unless ground is snow
+- [x] T28A Footwear warmth shown as not assessed on every toddler walking result (any ground, beside the footwear row, in Still open and in the assistant's result); selection order no longer reads as a warmth choice
+- [ ] Footwear policy (unresolved after T28A): no rule picks footwear by temperature — walking shoes still list ahead of owned winter boots on dry/unknown ground at any temperature; stated insulation is repeated but never used; Layer up footwear picker shows the limitation only in its general limitations list
 - [ ] T28 blocker: toddler walking results still say "for a baby" and "check baby's neck or chest"
 - [ ] T28 blocker: snow — protection for legs/body neither assessed nor shown as open
 - [ ] T28 follow-ups: rain with ground "Not sure" picks walking shoes over rain boots (tip only); stale "Unassessed warmth" for an unavailable rain suit; infant age labels share endpoints; web trial sample wardrobe has no shoes or rain gear

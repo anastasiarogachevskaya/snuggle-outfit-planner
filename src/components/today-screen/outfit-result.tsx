@@ -4,6 +4,7 @@ import { useTempUnit } from "@/hooks/use-temp-unit";
 import { localizeClothingText } from "@/lib/clothing-text";
 import { ClothingIcon } from "@/components/icons";
 import { missingItemNote, type SetAsideReason } from "@/lib/wardrobe-eligibility";
+import { FOOTWEAR_WARMTH_SHORT } from "@/lib/recommend/footwear";
 import {
   laterChangeKey,
   laterChangeText,
@@ -138,6 +139,10 @@ export function OutfitResult({
               }
               dim={!owned.has(footwearItem.slug)}
             />
+            <p className="mt-2 text-xs text-ink/60" data-testid="footwear-warmth">
+              {FOOTWEAR_WARMTH_SHORT}
+              {fw?.selected ? " — not chosen by temperature." : "."}
+            </p>
           </>
         )}
 

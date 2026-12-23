@@ -337,7 +337,9 @@ describe("T20 outing weather preparation", () => {
     const view = preparedOutfitView(prepare([18, 18, 18]), "F")!;
     expect(view.availablePacking).toEqual([]);
     expect(view.unresolvedPacking).toEqual([]);
-    expect(view.openNeeds).toEqual([]);
+    // T28A: footwear warmth is never assessed on a walk, so it alone stays open.
+    expect(view.openNeeds.length).toBe(1);
+    expect(view.openNeeds[0]).toContain("Footwear warmth: not assessed");
   });
 
   gatedIt("T23 separates an outgrown later need from available packing", () => {

@@ -29,9 +29,16 @@
  *   A waterproof answer covers waterproofing only; insulation, grip and
  *   overall suitability are never judged (`notJudged`).
  *
+ * Footwear warmth (T28A): never assessed, on any ground and at any
+ * temperature. `warmth` says so in every result, lists the other owned,
+ * available pairs, and records that the pick came from a fixed type order
+ * (after stated waterproofing on wet/snowy ground) — not from temperature.
+ * Stated insulation is carried as stated and never turned into a verdict.
+ *
  * Policy gaps (not decided here):
  *   - No rule says when footwear must be insulated, so temperature never
  *     changes the choice; snowy ground prefers winter boots by type only.
+ *     Which owned pair suits the temperature stays the parent's decision.
  *   - Without a stated ground, waterproofing isn't considered.
  */
 import { toddlerOutfitRulesApply } from "../feature-flags";
@@ -75,6 +82,66 @@ export type FootwearGap =
       slug: WalkingFootwearSlug;
     };
 
+/**
+ * How the listed pair was picked. Neither basis uses temperature, so the
+ * order is never a warmth judgment.
+ */
+export type FootwearSelectionBasis =
+  | "fixed_type_order"
+  | "stated_waterproofing_then_type_order"
+  | "none_available";
+
+export type FootwearWarmth = {
+  /** Always: no supported rule judges how warm footwear must be. */
+  status: "not_assessed";
+  selectionBasis: FootwearSelectionBasis;
+  /** Other owned, available pairs; which one suits the cold is undecided. */
+  alternatives: WalkingFootwearSlug[];
+  /** The selected pair's insulation as the parent stated it; null without a pair. */
+  statedInsulation: GarmentDetails["insulation"] | null;
+};
+
+const STATED_INSULATION_TEXT: Record<Exclude<GarmentDetails["insulation"], "unknown">, string> = {
+  uninsulated: "not insulated",
+  light: "lightly insulated",
+  insulated: "insulated",
+};
+
+const listNames = (names: string[]) =>
+  names.length <= 1
+    ? (names[0] ?? "")
+    : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+/** Short line shown beside the footwear row. */
+export const FOOTWEAR_WARMTH_SHORT = "Warmth not assessed";
+
+/**
+ * The one parent-facing sentence for unassessed footwear warmth, shared by
+ * Today and the assistant. Never says any pair is, or isn't, warm enough.
+ */
+export function footwearWarmthText(
+  need: Pick<FootwearNeed, "selected" | "warmth">,
+  nameOf: (slug: WalkingFootwearSlug) => string = (slug) => LABEL_BY_SLUG[slug].toLowerCase(),
+): string {
+  const lead =
+    "Footwear warmth: not assessed. Layerly doesn't yet judge how warm footwear needs to be for the temperature.";
+  if (!need.selected) return lead;
+  const picked = nameOf(need.selected);
+  const parts = [lead];
+  const others = need.warmth.alternatives.map(nameOf);
+  if (others.length)
+    parts.push(
+      `Your ${picked} weren't chosen for warmth — you also have ${listNames(others)}, so choose the pair that keeps feet warm.`,
+    );
+  else parts.push(`Check your ${picked} keep feet warm.`);
+  const stated = need.warmth.statedInsulation;
+  if (stated && stated !== "unknown")
+    parts.push(
+      `You marked your ${picked} as ${STATED_INSULATION_TEXT[stated]}; Layerly hasn't judged whether that suits this temperature.`,
+    );
+  return parts.join(" ");
+}
+
 export type FootwearNeed = {
   need: "walking";
   movement: WalkingMovement;
@@ -103,6 +170,8 @@ export type FootwearNeed = {
   gaps: FootwearGap[];
   /** Never judged here, even with a waterproof "yes". */
   notJudged: typeof FOOTWEAR_NOT_JUDGED;
+  /** Footwear warmth is unassessed in every result (T28A). */
+  warmth: FootwearWarmth;
   /** Every candidate that couldn't be used, with why. */
   unusable: { slug: WalkingFootwearSlug; reason: UnusableReason }[];
   /** Explanations shown with the outfit. */
@@ -202,6 +271,12 @@ export function selectWalkingFootwear(input: {
       waterproofingMet: waterproofRequired ? false : null,
       gaps: [{ kind: "missing_footwear", slug: missingSlug, waterproofRequired }],
       notJudged: FOOTWEAR_NOT_JUDGED,
+      warmth: {
+        status: "not_assessed",
+        selectionBasis: "none_available",
+        alternatives: [],
+        statedInsulation: null,
+      },
       unusable,
       notes,
     };
@@ -228,10 +303,6 @@ export function selectWalkingFootwear(input: {
   } else if (ground === "unknown") {
     notes.push("Ground conditions weren't given, so waterproofing wasn't considered for footwear.");
   }
-  if (ground === "snow")
-    notes.push(
-      `Layerly doesn't yet judge how warm footwear needs to be for snow — check your ${name(selected)} keep feet warm.`,
-    );
 
   return {
     need: "walking",
@@ -245,6 +316,14 @@ export function selectWalkingFootwear(input: {
     waterproofingMet: waterproofRequired ? waterproof === "confirmed" : null,
     gaps,
     notJudged: FOOTWEAR_NOT_JUDGED,
+    warmth: {
+      status: "not_assessed",
+      selectionBasis: waterproofRequired
+        ? "stated_waterproofing_then_type_order"
+        : "fixed_type_order",
+      alternatives: ranked.slice(1),
+      statedInsulation: protection.insulation,
+    },
     unusable,
     notes,
   };
